@@ -199,6 +199,9 @@ Run before reporting success.
 - Operator and Tyk Sync upgrades and CRDs: the `tyk-gitops-sync-operator` skill.
 - Portal theme re-basing after an upgrade: the `tyk-developer-portal-branding` skill.
 - Rebuilding Go plugins for the new version: the `tyk-custom-plugins` skill.
+- Tyk AI Studio upgrades, including 2.2 to 2.3, which is not rolling (stop every older replica,
+  upgrade edges with AI Studio, a 2.3 licence, rollback means restoring the backup): the
+  `tyk-ai-gateway` skill, `references/hub-and-edge.md`.
 - Moving keys and policies to a re-created API: the `tyk-rate-limits-keys-policies` skill.
 - Anything the upgrade broke that the checks above do not explain: the `tyk-troubleshooting`
   skill.

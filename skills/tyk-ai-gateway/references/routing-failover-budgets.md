@@ -1,6 +1,6 @@
 # Failover, model routing, budgets and rate limits
 
-Last verified: 2026-11-19 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
+Last verified: 2026-12-04 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
 
 Failover and cost tracking work on both editions. Model Routers, Semantic Routers and budget
 enforcement need the Enterprise images with a licence; their Community answers are given too.
@@ -195,10 +195,19 @@ v2.2.0: "To limit request rates, use a rate limiting plugin"
 (see [edge gateway variables](https://tyk.io/docs/ai-management/ai-studio/edge-gateway-env)).
 200 calls sent 50 at a time with one App key all return `200`.
 
-As of 2026-11-19 the public plugin marketplace index lists a "Rate Limiter" plugin (licence
-AGPL v3, maturity `beta`):
+The public plugin marketplace index lists a "Rate Limiter" plugin (`com.tyk.rate-limiter`,
+licence AGPL v3, maturity `beta`; 1.2.2 is its AI Studio 2.3.0 release):
 https://raw.githubusercontent.com/TykTechnologies/tyk-ai-studio-plugins-ce/main/index.yaml.
-See `mcp-tools-and-plugins.md` for the plugin list.
+See `mcp-tools-and-plugins.md` for the plugin list and versions.
+
+- Plugins are attached per LLM, and a Rate Limiter `429` fails over to the next rung of a
+  waterfall (the plugin-chain rules are in `mcp-tools-and-plugins.md`). A Rate Limiter that
+  refuses a call on the primary LLM therefore passes it to the fallback; attach it to every LLM in
+  the waterfall when the limit must hold across the chain.
+- Rate-limiter 1.2.2 returns `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+  `X-RateLimit-Reset` on every allowed response and no longer sends them to the vendor; earlier
+  versions showed them to clients only on a `429`
+  (https://tyk.io/docs/developer-support/release-notes/ai-studio).
 
 An upstream's own `429` is passed to the caller, or triggers failover when a waterfall is set.
 

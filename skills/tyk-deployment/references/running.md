@@ -1,6 +1,6 @@
 # Running a deployment
 
-Last verified: 2026-11-25 against the tyk-install repository (main), tyk-charts 5.5.0 and Gateway 5.16.0
+Last verified: 2026-12-04 against the tyk-install repository (main), tyk-charts 5.5.0 and Gateway 5.16.0
 
 Apply a deployment and prove it works. Start from the plan (`planning.md`); without one, resolve
 the target to exactly one row of `docs/topology-matrix.md` and confirm it with the user before
@@ -48,8 +48,11 @@ Order matters: Redis and PostgreSQL ready before the Dashboard, the Dashboard be
 and an MDCB control plane before any data plane. The Compose files encode this with healthchecks
 and `depends_on`; on Kubernetes wait with `kubectl wait --for=condition=ready`, and install Redis
 and PostgreSQL first with the commands each `kubernetes/*/README.md` gives. Bare metal follows
-`baremetal/README.md`, which lists the packaged components `install.sh --components` takes; a
-data-plane or hybrid Gateway, AI Studio and Tyk Operator have no bare-metal path.
+`baremetal/README.md`, which lists the packaged components `install.sh --components` takes,
+AI Studio included: `ai-studio` and `edge-gateway` (Community Edition) or `ai-studio-ee` and
+`edge-gateway-ee` (Enterprise Edition), one edition per host. Create AI Studio's
+PostgreSQL database and put its secrets in the `--env-file` first, as that README describes. A
+data-plane or hybrid Gateway and Tyk Operator have no bare-metal path.
 
 ## Evidence
 

@@ -1,6 +1,6 @@
 ---
 name: tyk-ai-gateway
-description: Stand up Tyk AI Studio as an AI gateway and configure it through its admin API (LLM providers, app keys, the unified endpoint, failover, budgets, guardrails, audit, metrics), with the Community versus Enterprise boundary. Use when someone asks for Tyk AI Studio, an AI or LLM gateway or proxy with Tyk, one endpoint for several LLM providers, per-app LLM keys, token cost tracking, LLM budgets, failover or model routing, AI governance, guardrails or PII redaction on prompts, AI Studio tools over MCP, or the Tyk Dashboard MCP integration. Not for MCP proxies on Tyk Gateway, which belong to the tyk-mcp-gateway skill.
+description: Stand up Tyk AI Studio as an AI gateway and configure it through its admin API (LLM providers, app keys, the unified endpoint, failover, budgets, guardrails, agent call tracing, audit, metrics), with the Community versus Enterprise boundary. Use when someone asks for Tyk AI Studio, an AI or LLM gateway or proxy with Tyk, one endpoint for several LLM providers, decision models, per-app LLM keys, token cost tracking, LLM budgets, failover or model routing, AI governance, guardrails or PII redaction on prompts, prompt injection in tool results, guardrail false positives or alerts, agent tracing or what did the agent do, AI Studio tools over MCP, AI Studio issuing keys for or importing Tyk Gateway MCP proxies (Dashboard or open source Gateway connections), MCP usage analytics in AI Studio, or prompt compression. Not for MCP proxies on Tyk Gateway, which belong to the tyk-mcp-gateway skill.
 ---
 
 # Tyk AI Gateway
@@ -16,6 +16,7 @@ Edition.
 | Question | Default when the user does not say |
 | --- | --- |
 | Community Edition or Enterprise Edition? | Community Edition (no licence). Read `references/editions.md` before promising budgets that block, routers, guardrails, audit, teams, roles or SSO: those need Enterprise Edition |
+| What did my agent do? | Enterprise Edition: turn on Agent Call Tracing (`AGENT_TRACING_ENABLED=true` on AI Studio and each Enterprise edge), and raise `AGENT_TRACING_CONTENT_CEILING` if Apps should capture content. Read `references/agent-tracing.md` |
 | Real LLM providers or stand-ins? | The two stand-in backends in the stack (no provider keys, no spend) |
 | Which version? | 2.3: step 1 looks up the 2.3 image tag on Docker Hub and puts it in `.env` as `AISTUDIO_TAG`. Both images use the same tag |
 | Do the LLMs run on your own network (Ollama, an in-cluster server)? | No. If yes, add their host names to `LLM_UPSTREAM_ALLOWED_INTERNAL_HOSTS` in both env files |
@@ -134,14 +135,16 @@ workspace (`${TYK_WORKSPACE:-~/tyk-workspace}/<project>/demos/ai-gateway`).
 
 | File | Use it for |
 | --- | --- |
-| `references/architecture-and-setup.md` | Parts, images, ports, settings, internal addresses, first admin and token, health, telemetry |
+| `references/architecture-and-setup.md` | Parts, images, Linux packages, FIPS builds, ports, settings, internal addresses, first admin and token, health, telemetry |
 | `references/admin-api.md` | Authentication, objects, request bodies, update rules, roles, teams, Workspaces, service accounts |
-| `references/calling-models.md` | Endpoints, model naming, streaming, SDKs, what the gateway changes in a request, caller errors |
+| `references/calling-models.md` | Endpoints, model naming, streaming, SDKs, what the gateway changes in a request (parameters, `tool_choice`), Gemini Platform (Vertex), decision models, native SDK operations (batches, Responses), caller errors |
 | `references/routing-failover-budgets.md` | Failover, Model and Semantic Routers, costs, budget enforcement, rate limits |
-| `references/guardrails-audit-analytics.md` | Guardrails and filters, compliance events, audit trail, analytics, metrics |
-| `references/hub-and-edge.md` | Pushes, key checks and revocation, control plane outages, several edges and replicas |
-| `references/mcp-tools-and-plugins.md` | OpenAPI tools over REST and MCP, the Tyk Dashboard MCP integration, plugins |
-| `references/editions.md` | Community versus Enterprise, feature by feature, as each image behaved |
+| `references/guardrails-audit-analytics.md` | Filters and guardrails on prompts and answers, block reasons, compliance events, audit trail, analytics, metrics |
+| `references/guardrails-for-agents.md` | Guardrails on tool results (quarantine), tool calls and tool definitions; providers; shadow mode, LLM judge, trusted prompt templates, exceptions and App guardrail capability; guardrail alerts and outcome events to webhooks |
+| `references/agent-tracing.md` | Agent Call Tracing: turning it on (hub and edges), content capture and its ceiling, session headers, permissions, reading, export to OTLP, Langfuse and Datadog, retention and erasure |
+| `references/hub-and-edge.md` | Pushes and Workspaces, key checks and revocation, control plane outages and the analytics backlog, database failover and active-active, several edges and replicas, upgrading to 2.3 |
+| `references/mcp-tools-and-plugins.md` | OpenAPI tools over REST and MCP, the Tyk Dashboard MCP integration, Tyk Gateway (open source) connections, MCP analytics through Tyk Pump, the plugin marketplace and the Prompt Compressor |
+| `references/editions.md` | Community versus Enterprise, feature by feature |
 
 ## Pitfalls
 
@@ -158,7 +161,10 @@ workspace (`${TYK_WORKSPACE:-~/tyk-workspace}/<project>/demos/ai-gateway`).
 - **An unknown admin route answers `200` with an HTML page.** The helper script reports it.
 - **Deleting an LLM in use is allowed.** Apps lose the grant. Check
   `GET /api/v1/llms/{id}/dependents` first.
-- **Usage telemetry is on by default.** The stack sets `TELEMETRY_ENABLED=false`.
+- **Telemetry to Tyk is off by default from 2.3.0** (it was on in 2.2 and earlier).
+  `TELEMETRY_ENABLED=true` turns on usage statistics and, on Enterprise,
+  `LICENSE_DISABLE_TELEMETRY=false` turns on licence usage reports
+  ([telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)).
 - **Close registration** after the first admin exists.
 - **Stand-in backends must stream.** `/v1` always calls the upstream with `stream: true` and a
   chunked body. The bundled `stub_llm.py` handles both.
@@ -166,13 +172,19 @@ workspace (`${TYK_WORKSPACE:-~/tyk-workspace}/<project>/demos/ai-gateway`).
 ## Limitations
 
 - **Community Edition does not enforce budgets, and has no budget alerts, routers, filters or
-  guardrails, semantic caching, audit trail, teams, roles, Workspaces, catalogues or SSO.**
-  `references/editions.md` has the answer for each.
+  guardrails (agent traffic included), semantic caching, audit trail, teams, roles, Workspaces,
+  catalogues, SSO, outbound webhooks, Agent Call Tracing, or MCP governance of Tyk Dashboard or
+  open source Tyk Gateway clusters and their MCP analytics.** Decision models, native SDK
+  operations, the Prompt Compressor plugin and active-active control planes are in both
+  editions. `references/editions.md` has the answer for each.
 - **No built-in request rate limit** in either edition; rate limiting is a plugin.
-- **`/v1` and `/ai/` rebuild the request.** `top_p`, `user`, `logprobs`, `logit_bias`,
-  `reasoning_effort` and a list-form `stop` are dropped, and `temperature` is sent as `0` when
-  absent. Tool results and content parts pass. `/llm/call/{llm-slug}/...` forwards the body
-  unchanged, but failover does not apply there.
+- **`/v1` and `/ai/` rebuild the request.** From 2.3.0 OpenAI LLMs get `top_p`, `user`,
+  `store`, `service_tier`, `logprobs`, a list-form `stop` and the other OpenAI parameters, but
+  not when the request also carries `metadata`; `logit_bias` and a `json_schema`
+  `response_format` are always dropped, and `temperature` is sent as `0` when absent. Anthropic,
+  Google and Bedrock LLMs get only `stop` and `top_p`, and an untranslatable `tool_choice` is
+  refused with `400`. Tool results and content parts pass. `/llm/call/{llm-slug}/...` forwards
+  the body unchanged, but failover does not apply there.
 - **No `/v1/embeddings`.** Use `/llm/call/{llm-slug}/v1/embeddings`.
 - **The Anthropic Messages endpoint works for Bedrock LLMs only.**
 - **Routers run on edges only**, not on the control plane's embedded gateway.

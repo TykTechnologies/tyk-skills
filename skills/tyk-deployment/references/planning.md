@@ -1,6 +1,6 @@
 # Planning a deployment
 
-Last verified: 2026-11-25 against the tyk-install repository (main), tyk-charts 5.5.0 and Gateway 5.16.0
+Last verified: 2026-12-04 against the tyk-install repository (main), tyk-charts 5.5.0 and Gateway 5.16.0
 
 Decide what to deploy, confirm the machine can run it, and write the plan down. Planning creates
 nothing and starts nothing; `running.md` applies the plan.
@@ -67,9 +67,11 @@ A plan that omits the status or the parts that cannot be verified is not finishe
 
 ## Versions
 
-- Docker and bare metal: `GATEWAY_VERSION`, `DASHBOARD_VERSION`, `PUMP_VERSION`,
-  `PORTAL_VERSION`, `MDCB_VERSION` (and `AI_STUDIO_VERSION` for AI Studio) in the target
-  directory's `.env.example`.
+- Docker: `GATEWAY_VERSION`, `DASHBOARD_VERSION`, `PUMP_VERSION`, `PORTAL_VERSION`,
+  `MDCB_VERSION` (and `AI_STUDIO_VERSION` for AI Studio) in the target directory's `.env.example`.
+- Bare metal: `baremetal/install.sh --version <package version>`, which applies to every
+  component in one run, so pin components with different version lines (Pump, MDCB, Portal, Sync,
+  AI Studio) in separate runs. Without it the repository's latest package is installed.
 - Helm: the `image.tag` values in the directory's `values*.yaml`, and the chart version its README
   passes with `--version` (`helm-oss` and `helm-mdcb` also record it in `.env.example`). Pin both:
   the chart version and the image tags move independently, and chart defaults can trail the

@@ -1,6 +1,6 @@
 # Editions and features
 
-Last verified: 2026-11-19 against the Tyk documentation for Gateway and Dashboard 5.16, Portal 1.20, Operator 1.6, Sync 2.3 and AI Studio 2.3, the Tyk Editions and Feature Availability page (https://tyk.io/docs/apim), and AI Studio 2.3.0 (Community and Enterprise images)
+Last verified: 2026-12-04 against the Tyk documentation for Gateway and Dashboard 5.16, Portal 1.20, Operator 1.6, Sync 2.3 and AI Studio 2.3, the Tyk Editions and Feature Availability page (https://tyk.io/docs/apim), and AI Studio 2.3.0 (Community and Enterprise images, Linux packages and the 2.3.0 release notes)
 
 What runs where, and what needs a licence. Every row cites the public page it comes from, or
 states the product's behaviour on the version it names. The top-level boundary is in
@@ -148,13 +148,19 @@ quote includes is commercial: ask Tyk sales (`licensing-and-packaging.md`, MDCB 
   Community Edition is open source under the GNU Affero General Public License v3.0 (AGPL 3.0).
   You can use it in production with no license."
 - Images: Community Edition `tykio/tyk-ai-studio` with the Edge Gateway `tykio/tyk-microgateway`;
-  Enterprise Edition `tykio/tyk-ai-studio-ent` with `tykio/tyk-microgateway-ent`. The
+  Enterprise Edition `tykio/tyk-ai-studio-ent` with `tykio/tyk-microgateway-ent`; from 2.3.0 the
+  Enterprise FIPS images `tykio/tyk-ai-studio-fips` and `tykio/tyk-microgateway-fips`. Linux
+  packages: `tyk-ai-studio` and `tyk-microgateway` (Community), `tyk-ai-studio-ee` and
+  `tyk-microgateway-ee` (Enterprise), and `-fips` / `-fips-ee` variants of each
+  (`versions-and-images.md`). The
   Enterprise images refuse to start without a licence that covers AI Studio 2.3: with none, the
   control plane logs `license validation failed at boot: no license provided`; with a Tyk
   Dashboard licence, `license does not include the Tyk AI Studio SKU` (AI Studio 2.3.0). They
   are not a way to run the Community features without a licence.
 - Enterprise-only per the feature table on the overview page (and the same table on
-  https://tyk.io/docs/apim): budget management, enforcement and alerts, team budgets, model
+  https://tyk.io/docs/apim). That table has no rows for the features added in 2.3, so for those
+  quote the Availability block at the top of each feature's page (next bullet). The table's
+  Enterprise-only rows: budget management, enforcement and alerts, team budgets, model
   routers, semantic routers, filter scripts including tool calls, guardrail filters, advanced
   SSO (SAML, OIDC), fine-grained RBAC (roles and permissions), audit trail, governed metadata,
   outbound webhooks, Tyk Dashboard MCP integration, semantic caching (Advanced LLM Cache plugin),
@@ -162,13 +168,39 @@ quote includes is commercial: ask Tyk sales (`licensing-and-packaging.md`, MDCB 
   tool integration, user management (admin and standard users), hub-and-spoke deployment, cost
   tracking and analytics, plugin system, main ingress and Anthropic Messages endpoint, LLM
   failover, embedders.
+- Features new in AI Studio 2.3.0, by the Availability block of each page:
+  - Enterprise: Agent Call Tracing
+    (https://tyk.io/docs/ai-management/ai-studio/agent-tracing); Workspaces
+    (https://tyk.io/docs/ai-management/ai-studio/workspaces); Tyk Gateway (open source)
+    connections, which manage MCP proxies and keys on open source Tyk Gateway 5.13+ clusters with
+    no Dashboard (https://tyk.io/docs/ai-management/ai-studio/tyk-oss-gateway-mcp); MCP analytics
+    from Tyk Pump (https://tyk.io/docs/ai-management/ai-studio/tyk-mcp-analytics); guardrails for
+    agent traffic, that is tool results with quarantine, tool calls and tool definitions
+    (https://tyk.io/docs/ai-management/ai-studio/guardrails-agent-traffic); guardrail tuning:
+    shadow mode, LLM judge, trusted prompt templates and exceptions
+    (https://tyk.io/docs/ai-management/ai-studio/how-to-tune-guardrails).
+  - Community and Enterprise: decision models
+    (https://tyk.io/docs/ai-management/ai-studio/decision-models); native SDK operations
+    such as batches and the OpenAI Responses API
+    (https://tyk.io/docs/ai-management/ai-studio/native-api-operations); the Prompt Compressor
+    community plugin (https://tyk.io/docs/ai-management/ai-studio/prompt-compressor);
+    active-active control planes
+    (https://tyk.io/docs/ai-management/ai-studio/deployment-active-active); service accounts
+    (https://tyk.io/docs/ai-management/ai-studio/users#service-accounts).
+  - FIPS 140-3 builds: packages "for both editions" and images for the Enterprise Edition
+    (2.3.0 release notes, https://tyk.io/docs/developer-support/release-notes/ai-studio). Tyk's
+    FIPS policy lists AI Studio and its Edge Gateway among the FIPS products offered as a paid
+    "Enterprise Edition FIPS add-on (EE-FIPS)", FIPS-compliant and not FIPS-certified
+    (https://tyk.io/docs/developer-support/release-types/fips-release). Quote both and send
+    commercial questions to Tyk sales.
 - AI Studio 2.3.0 behaves as that table says (Community images with no licence, Enterprise
   images with an AI Studio 2.3 licence). On the Community Edition, Enterprise-only admin
   endpoints answer `402`, or `403` with the title `Enterprise Feature`: for example
   `POST /api/v1/model-routers` answers `402` "model router is an Enterprise Edition feature
   ...", and `GET /api/v1/audit/records` answers `403` "the audit trail is an Enterprise Edition
-  feature ...". Teams, catalogues, roles, Workspaces, SSO profiles and edge namespaces are also
-  refused on the Community Edition. `GET /auth/features` reports `"edition":"community"` or
+  feature ...". Teams, catalogues, roles, Workspaces, SSO profiles, edge namespaces, outbound
+  webhooks and Tyk connections (Dashboard or open source Gateway) are also refused on the
+  Community Edition, and `feature_agent_tracing` is `false` there. `GET /auth/features` reports `"edition":"community"` or
   `"enterprise"`. The full row-by-row boundary, with each call, is in the `tyk-ai-gateway`
   skill.
 - Filters and guardrails, where the page and the product differ: "Filter execution is an
@@ -188,8 +220,13 @@ quote includes is commercial: ask Tyk sales (`licensing-and-packaging.md`, MDCB 
 - Deployment modes are "Standalone" (single instance, "No external dependencies") and "Hub and
   Spoke (Control + Edge)" with Edge Gateways
   (https://tyk.io/docs/ai-management/ai-studio/installation/overview). The Tyk Dashboard MCP
-  integration, which imports Dashboard MCP proxies into AI Studio, is Enterprise only (feature
-  table above; on 2.3.0 Community, `GET /api/v1/tyk-connections` answers `403`).
+  integration, which imports Dashboard MCP proxies into AI Studio, and from 2.3.0 the Tyk Gateway
+  (open source) connection are Enterprise only (feature table and Availability blocks above; on
+  2.3.0 Community, `GET /api/v1/tyk-connections` answers `403`).
+- Telemetry: from 2.3.0 both reports to Tyk are off by default. `TELEMETRY_ENABLED=true` turns on
+  anonymised usage statistics (both editions); `LICENSE_DISABLE_TELEMETRY=false` turns on licence
+  usage reports (Enterprise). Before 2.3.0 both were on by default
+  (https://tyk.io/docs/ai-management/ai-studio/telemetry).
 
 ## Verify before quoting
 

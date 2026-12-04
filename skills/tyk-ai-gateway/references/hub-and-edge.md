@@ -1,6 +1,6 @@
 # Hub and edge: pushes, key checks, outages and replicas
 
-Last verified: 2026-11-19 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
+Last verified: 2026-12-04 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
 
 Pushes, key checks, outages and replicas work the same on the Community and Enterprise images;
 full credential sync needs the Enterprise images with a licence.
@@ -50,6 +50,31 @@ What needs a push and what does not:
 
 Push after every batch of changes anyway. In standalone mode (one control plane, no edge) there
 is no push: see `architecture-and-setup.md`.
+
+### Pushes and Workspaces (Enterprise Edition)
+
+A push sends every pending change of a namespace, from every Workspace: Workspaces decide who
+manages an object, namespaces decide which edges receive it. The push dialog shows the Workspace
+of each pending change and a count per Workspace. A push is a global action (`edges:read` and
+`edges:execute`); a role within a Workspace never allows one. See
+[Workspaces and pushes](https://tyk.io/docs/ai-management/ai-studio/workspaces#workspaces-and-edge-gateway-pushes)
+and [set up an automated client](https://tyk.io/docs/ai-management/ai-studio/how-to-set-up-workspace-client).
+
+An API client can refuse to carry other Workspaces' changes:
+
+```text
+GET  /api/v1/sync/pending-changes?namespace=default&workspace_id=4   -> "stained": true|false, "outside_total"
+POST /api/v1/namespaces/default/reload  {"only_workspace_id": 4}     -> 202, or 409 code push_stained (nothing pushed)
+```
+
+- Objects with no Workspace, such as plugins and model prices, count as other Workspaces'
+  changes.
+- A push from the admin console is never refused for this reason. To unblock a namespace, a user
+  with a global push role pushes it from the console; do the same once before an automated
+  client starts.
+- Give each team and each automated client its own namespace, and keep few objects in the
+  global namespace, since a change there is pending in every namespace. The client set-up is in
+  `admin-api.md` (Workspaces).
 
 ## App keys: checked against the hub, cached, revoked at once
 
@@ -111,6 +136,22 @@ namespace and validates from it. With Enterprise images on both sides:
   before the outage and never used on that edge answers `200`; an unknown key gets the `503`.
 - `microgateway_credential_validations_total{source="local"}` counts the local validations.
 
+### Analytics during an outage
+
+From 2.3.0 an edge keeps the analytics and spend records it cannot deliver in an in-memory
+backlog and sends them, oldest first, when a control plane answers; AI Studio stores each pulse
+once, so a failover does not double-count. See
+[edge gateway resilience](https://tyk.io/docs/ai-management/ai-studio/edge-gateway-resilience#analytics-during-a-control-plane-outage).
+
+- `max_backlog_bytes` in the analytics pulse configuration sizes it: 256 MiB (about 900,000
+  requests) by default, 64 MiB with the Helm chart (`analyticsPulse.maxBacklogBytes`); `0` turns
+  it off.
+- When it is full the edge drops the oldest records and counts them in
+  `microgateway_analytics_pulse_dropped_records_total{reason="over_backlog"}`.
+- An edge that restarts during the outage loses the whole backlog.
+- Size edge memory for its working set plus `max_backlog_bytes` plus about 50 MB. The 2.3 Edge
+  Gateway Helm chart gives each pod a 1Gi limit and a 256Mi request.
+
 ## More than one edge
 
 A second edge is the same image with the same shared secrets, its own `EDGE_ID` and its own
@@ -141,8 +182,59 @@ too (the `compose.postgres.yaml` override plus a second `studio` service with th
   keep answering `200`, and an App created on the remaining replica during the outage is served.
 - An admin API token minted on one replica works on the other.
 
+### Database failover and active-active (2.3.0, both editions)
+
+Replicas in two regions can share one PostgreSQL primary with a hot standby in the other region
+(physical streaming replication, synchronous recommended, a witness in a third location for
+automatic failover; multi-primary PostgreSQL is not supported). See
+[active-active deployment](https://tyk.io/docs/ai-management/ai-studio/deployment-active-active).
+
+- **Writes wait through a failover.** While no node accepts writes, a request's statement is
+  held and retried for up to `DATABASE_WRITE_RETRY_WINDOW` (15 seconds) and applied once. If no
+  primary takes over in time the request gets `503` with `Retry-After` and code
+  `database_unavailable`, and nothing is written. Sign-in and authenticated requests get that
+  `503`, never `401`.
+- **`/ready` reports the database** as `writable`, `read_only` or `unreachable`, and stays `200`
+  for `DATABASE_READY_GRACE` (30 seconds; keep it longer than the retry window).
+  `/ready?require=write` answers `200` only while the database takes writes. `/health` never
+  checks the database.
+- Every replica uses the same multi-host `DATABASE_URL` with `target_session_attrs=read-write`,
+  and the same `TYK_AI_SECRET_KEY`, `MICROGATEWAY_ENCRYPTION_KEY`, `GRPC_AUTH_TOKEN` and
+  `CSRF_KEY`; `GET /api/v1/cluster/status` warns when they differ. Set `QUEUE_TYPE` to `postgres`
+  or `nats`: the default in-memory queue works on one replica only.
+- On PostgreSQL a replica waits at start-up for a writable database for up to
+  `DATABASE_STARTUP_TIMEOUT` (60 seconds); neither `/health` nor `/ready` answers meanwhile.
+- **The AI Studio Helm chart honours `replicaCount`.** Above 1 it renders a rolling update, a
+  PodDisruptionBudget and a spread over nodes and zones, and refuses to render with the bundled
+  PostgreSQL, with SQLite or without `config.csrfKey`.
+- Edges list both regions in `CONTROL_ENDPOINTS` (own region first) and keep serving from their
+  loaded configuration during a database failover.
+
 Production topology belongs to the `tyk-deployment` skill, sizing to the
 `tyk-infra-sizing` skill; the database's own failover is the user's database design.
+
+## Upgrading to 2.3 is not rolling
+
+From the [2.3.0 release notes](https://tyk.io/docs/developer-support/release-notes/ai-studio)
+(read the full Breaking Changes and Upgrade Instructions there):
+
+- **Enterprise needs a licence issued for 2.3.** AI Studio and Enterprise edges do not start
+  with a 2.2 licence, even an unexpired one. Keep the 2.2 licence for a rollback. Community
+  Edition needs no licence.
+- **Back up the database first:** a backup is the only way to roll back.
+- **Stop every older AI Studio replica, in every region, before the first 2.3 replica starts.**
+  An older replica on the same database refuses every App key and can become the cluster
+  leader. AI Studio is down from the last older replica stopping until a 2.3 replica is ready;
+  edges keep serving. With Helm and `replicaCount` above 1, use the `Recreate` strategy for this
+  upgrade or scale to one replica. Later upgrades with several replicas can roll.
+- Wait for the first 2.3 replica's migrations before starting the others.
+- **Upgrade edges together with AI Studio:** AI Studio first, then each edge as soon as AI Studio
+  is ready. Older edges do not work fully with 2.3 (they block guardrail-protected traffic, fail
+  Bedrock calls, cannot serve decision models and do not enforce LLM budgets). Upgrade standalone
+  edges that share a database at the same time.
+- **Rollback means restoring the backup:** stop every replica, restore, start 2.2 with the 2.2
+  licence. Changes made after the upgrade are lost. If 2.3 refused the licence at start-up, the
+  database is unchanged and 2.2 starts on it without a restore.
 
 ## Transport security
 

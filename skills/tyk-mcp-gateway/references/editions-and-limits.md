@@ -1,6 +1,6 @@
 # Editions, Developer Portal, AI Studio boundary and limitations
 
-Last verified: 2026-11-17 against Tyk Gateway 5.16.0 (`tykio/tyk-gateway:v5.16.0` and `tykio/tyk-gateway-ee:v5.16.0`), Dashboard 5.16.0, Pump 1.18.0 and Developer Portal 1.20.0
+Last verified: 2026-12-04 against Tyk Gateway 5.16.0 (`tykio/tyk-gateway:v5.16.0` and `tykio/tyk-gateway-ee:v5.16.0`), Dashboard 5.16.0, Pump 1.18.0 and Developer Portal 1.20.0, and the AI Studio 2.3.0 documentation
 
 ## Which edition each part needs
 
@@ -78,6 +78,14 @@ imports its MCP proxies into the AI Portal and, when the connection runs in brok
 mode, issues Tyk keys to its Apps from policies an administrator selects; AI Studio is not on
 the request path (see
 https://tyk.io/docs/ai-management/ai-studio/tyk-mcp-integration).
+
+From AI Studio 2.3.0, AI Studio Enterprise can also govern MCP proxies on open source Tyk Gateway
+5.13 or later clusters that have no Dashboard: it imports and creates MCP proxies on every node
+and issues Tyk keys with per-server tool allow-lists, rate limits and quotas. The nodes need one
+shared Redis; REST API to MCP proxies and policies still need a Dashboard connection (see
+https://tyk.io/docs/ai-management/ai-studio/tyk-oss-gateway-mcp). For both connection kinds, Tyk
+Pump 1.16 or later can send the Gateway's MCP analytics to AI Studio (see
+https://tyk.io/docs/ai-management/ai-studio/tyk-mcp-analytics).
 
 AI Studio can also serve an OpenAPI description as MCP tools from its own gateway, in both
 editions (see https://tyk.io/docs/ai-management/ai-studio/tools); that is the

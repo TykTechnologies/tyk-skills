@@ -1,6 +1,6 @@
 # Analytics in Tyk Dashboard
 
-Last verified: 2026-11-19 against Tyk Dashboard 5.16.0, Tyk Gateway 5.16.0 (`tykio/tyk-gateway-ee:v5.16.0`), Tyk Pump 1.18.0, PostgreSQL 16
+Last verified: 2026-12-04 against Tyk Dashboard 5.16.0 and 5.16.3, Tyk Gateway 5.16.0 (`tykio/tyk-gateway-ee:v5.16.0`), Tyk Pump 1.18.0, PostgreSQL 16
 
 The Dashboard is licensed; licence and package questions go to the `tyk-facts` skill.
 Pages: https://tyk.io/docs/api-management/dashboard-analytics,
@@ -71,6 +71,27 @@ lookups (the `tyk-mcp-gateway` skill).
 | `GET /hello` | `{"status": "ok"}`, 200 |
 
 All with the header `authorization: <Dashboard API key>` except `/hello`.
+
+## Who sees which analytics: API ownership
+
+With API ownership on (`enable_ownership: true` in `tyk_analytics.conf`), an API with owners is
+visible only to its owning users and user groups, and to admins
+(https://tyk.io/docs/platform-management/api-ownership).
+
+- `owned_analytics` narrows analytics; it does not grant them. A user group needs
+  `"analytics": "read"` as well; without it the user sees no analytics at all. In the Dashboard
+  UI it is the `owned` choice (against `all`) on the analytics permission.
+- With both, the user sees API Usage and Error Counts for the APIs they own (the views that can be
+  filtered by API, per the ownership page). On Dashboard 5.16.3 the other analytics routes
+  answer `403` for such a user: activity by key, by country, by developer and by OAuth client,
+  endpoint popularity (`/api/activity/endpoints`), uptime, and errors by status category
+  (`/api/errors/category`).
+- An analytics request that names an API the user does not own answers `403`, with a message
+  that the user has no access to that API.
+- A Dashboard API request for a non-owned API by its ID (`/api/apis/{apiId}`, its keys, OAuth
+  clients and access routes, Tyk OAS and Streams included) answers `401`, not `403`, with a
+  message that the user and their group are not among the API's owners. Read a `401` there as an
+  ownership refusal, not a bad Dashboard key.
 
 ## Tracked endpoints
 

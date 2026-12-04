@@ -115,17 +115,18 @@ Docker Hub (`tykio/tyk-dashboard`, `tykio/tyk-gateway-ee`, `tykio/tyk-pump-docke
 `tykio/portal`, `tykio/tyk-operator`, `tykio/tyk-sync`; with `ai-studio`,
 `tykio/tyk-ai-studio-ent` on a tag `tykio/tyk-microgateway-ent` also carries). Pre-release
 builds, `-fips`, architecture tags, floating tags and `latest` are never chosen, with one
-exception: while no stable AI Studio 2.3 tag is on Docker Hub for both AI Studio images, the
-resolver takes the newest 2.3 pre-release build both carry (never an `unstable` build) and
-prints a note naming the tag; a stable 2.3 tag wins as soon as it is published.
+exception: while the AI Studio release line of the builder's default version has no stable tag
+on Docker Hub for both AI Studio images, the resolver takes the newest pre-release build of that
+line both carry (never an `unstable` build) and prints a note naming the tag; a stable tag wins
+as soon as it is published. The 2.3 line has its stable tag, `v2.3.0`, on both images, so latest
+mode resolves AI Studio to `v2.3.0` or a later stable tag.
 
 Docker Hub's anonymous tag listing stops after 1,000 tags, so the resolver reads one release
 line at a time with `name=vX.Y.`: it starts at the line of the builder's default version for that
 component, moves forward while each line holds a release, and after the first line without one
 tries the next major's `.0` line once. The Gateway starts at the Dashboard's resolved line and
 takes the Dashboard's tag when it exists, otherwise the highest tag in that line, with a warning.
-On 2026-11-19 this resolved Gateway and Dashboard v5.16.0, Pump v1.18.0, Portal v1.20.1,
-Operator v1.6.0 and Tyk Sync v2.3.0. When a line holds no release yet, or Docker Hub cannot
+When a line holds no release yet, or Docker Hub cannot
 answer, that component falls back to the builder's default with a warning naming it; generation
 never fails for that reason.
 

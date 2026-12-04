@@ -185,8 +185,8 @@ Calls to internal addresses are blocked by default, on the control plane and on
 the edge. The confs name only the two stub backends in
 `LLM_UPSTREAM_ALLOWED_INTERNAL_HOSTS`; add any other in-network host you point
 an LLM at, or the call fails with `502` "upstream endpoint not permitted".
-Usage telemetry is switched off with `TELEMETRY_ENABLED=false`
-(https://tyk.io/docs/ai-management/ai-studio/telemetry).
+Usage telemetry is off by default from AI Studio 2.3.0, and the confs keep it off with
+`TELEMETRY_ENABLED=false` (https://tyk.io/docs/ai-management/ai-studio/telemetry).
 
 ## Point the LLMs at Azure OpenAI or Bedrock (environment variables only)
 

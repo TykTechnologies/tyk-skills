@@ -1,6 +1,6 @@
 # Catalogues, organisations, teams and visibility
 
-Last verified: 2026-11-19 against Tyk Developer Portal 1.20.1 and 1.20.0 with Tyk Dashboard and Gateway 5.16.0
+Last verified: 2026-12-04 against Tyk Developer Portal 1.20.1 and 1.20.0 with Tyk Dashboard and Gateway 5.16.0
 
 Public pages: https://tyk.io/docs/tyk-stack/tyk-developer-portal/enterprise-developer-portal/managing-access/manage-catalogues,
 https://tyk.io/docs/tyk-stack/tyk-developer-portal/enterprise-developer-portal/managing-access/manage-api-consumer-organisations,
@@ -62,7 +62,13 @@ curl -s -X POST "$PORTAL_URL/portal-api/users" -H "Authorization: $PORTAL_API_TO
 
 ## Team audiences through the API
 
-On 1.20.0 and 1.20.1, `POST /catalogues/{id}/audiences {"OrganisationID":24,"TeamID":24}`
+On 1.20.0 and 1.20.1 a team audience entry matches on organisation and team together, not on
+the team alone: it grants a developer visibility only when the entry's organisation is the
+developer's organisation and the developer is in that team. A whole-organisation audience
+(`Organisations`) matches every team in the organisation. The audience fields are described on
+https://tyk.io/docs/tyk-stack/tyk-developer-portal/enterprise-developer-portal/managing-access/manage-catalogues#audience.
+
+That is why the API route below grants nothing: `POST /catalogues/{id}/audiences {"OrganisationID":24,"TeamID":24}`
 answers 201, but the audience reads back with `"OrganisationID": 0`, and a developer in that team
 (signed in again) does not see the catalogue. Creating the catalogue with
 `"OrgCatalogues":[{"OrganisationID":24,"TeamID":24}]` gives the same result. Grant visibility through the admin API with `Organisations`

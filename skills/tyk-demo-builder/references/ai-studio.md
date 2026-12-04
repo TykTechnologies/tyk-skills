@@ -31,10 +31,9 @@ companion/ai-studio/
 
 - Images: `tykio/tyk-ai-studio-ent` and `tykio/tyk-microgateway-ent`, both at the bundle's
   AI Studio tag. The generator refuses anything from the 2.2 line or older.
-  `--ai-studio-version <tag>` sets it explicitly. In latest mode, until a stable 2.3 tag is on
-  Docker Hub for both images, the generator uses the newest 2.3 build both carry and prints a
-  note naming the tag. `--versions pinned` writes `v2.3.0`; if that tag is not on Docker Hub
-  yet, pass `--ai-studio-version` or use latest mode.
+  `--ai-studio-version <tag>` sets it explicitly. Latest mode takes the newest stable tag both
+  images carry from the 2.3 line onwards (`v2.3.0` is published for both), and
+  `--versions pinned` writes `v2.3.0`.
 - Ports: `aistudio_admin` (admin UI, admin API, `/metrics`), `aistudio_proxy` (not used by the
   proofs) and `aistudio_router` (the edge: every runtime call), all on `127.0.0.1`, from the same
   free block as the Gateway ports.
@@ -177,9 +176,12 @@ lowercase letter, a number and a special character (`400`, "password must contai
 uppercase letter, one lowercase letter, one number, and one special character"). The generator
 mints a compliant one into `admin.env`.
 
-**Telemetry is off in the bundle.** AI Studio sends anonymous usage statistics unless
-`TELEMETRY_ENABLED=false` ([telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry));
-`confs/ai-studio-ent.env` sets it and the control plane logs "Telemetry is disabled".
+**Telemetry is off in the bundle.** From AI Studio 2.3.0 both reports to Tyk are off by
+default: usage statistics need `TELEMETRY_ENABLED=true`, and Enterprise licence usage reports
+need `LICENSE_DISABLE_TELEMETRY=false`
+([telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)). `confs/ai-studio-ent.env`
+also sets `TELEMETRY_ENABLED=false` explicitly, and the control plane logs "Telemetry is
+disabled".
 
 **Secrets stay out of `ps` and `docker inspect`.** `secret.env` is an `env_file` of both
 containers; the admin login is in `admin.env`, which only the host scripts source and never

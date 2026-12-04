@@ -1,6 +1,6 @@
 # The admin API
 
-Last verified: 2026-11-19 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
+Last verified: 2026-12-04 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
 
 Objects that exist only in Enterprise Edition need the Enterprise images with a licence; their
 Community Edition answer is given too.
@@ -93,6 +93,18 @@ Fields: `name`, `description`, `user_id` (the owner), `llm_ids`, `tool_ids`,
 `datasource_ids`, `monthly_budget`, and in Enterprise Edition `model_router_ids`,
 `semantic_router_ids`, `mcp_server_ids`.
 
+`tracing` holds the App's Agent Call Tracing overrides (Enterprise Edition; `{}` inherits the
+global settings): `enabled`, `content_mode` (`off`, `metadata`, `hashed`, `redacted`, `full`),
+`max_request_override`, `session_idle_timeout` (for example `"2h"`) and `payload_days`.
+Changing them needs `traces:write`, and the content mode never exceeds
+`AGENT_TRACING_CONTENT_CEILING` (`agent-tracing.md`). `guardrail_capability` is what a full
+administrator attested the App can do, which bounds how far a guardrail exception can soften a
+verdict: `read_only`, `read_tools`, `acting`, or `""` (not attested, treated as `acting`). Set it
+with `PUT /api/v1/apps/{id}/guardrail-capability` `{"value":"read_tools"}` (full administrators
+only); a change to the App's tools, MCP servers or data sources by anyone else clears it
+(`guardrails-for-agents.md`,
+[App Guardrail Capability](https://tyk.io/docs/ai-management/ai-studio/how-to-tune-guardrails#app-guardrail-capability)).
+
 The credential is created with the App and starts inactive:
 
 1. `POST /api/v1/apps/{id}/activate-credential` -> `204`.
@@ -182,6 +194,117 @@ is refused an LLM:
 | Namespaces: `/api/v1/namespaces` | `200`, `global` and `default` | `402 ... "Multi-tenant namespaces require Enterprise Edition"` |
 | Team budgets: `/api/v1/groups/{id}/budget` | `200` | `402 ... "team budgets are an Enterprise Edition feature ..."` |
 
-Objects carry `workspace_id` (`1`, the default Workspace, unless set). Workspace roles, the
-Portal, SSO set-up and the other Enterprise objects are described in the linked documentation
-pages.
+Objects carry `workspace_id` (`1`, the default Workspace, unless set). The Portal, SSO set-up
+and the other Enterprise objects are described in the linked documentation pages.
+
+## Workspaces (Enterprise Edition, from 2.3.0)
+
+A Workspace is a group of configuration objects. A role given within a Workspace applies only
+to that Workspace's objects. Workspaces need a licence with role-based access control; on
+Community Edition every object is in `Default` and the Workspaces API answers `402` (table
+above). See [Workspaces](https://tyk.io/docs/ai-management/ai-studio/workspaces),
+[managing Workspaces](https://tyk.io/docs/ai-management/ai-studio/how-to-manage-workspaces),
+[RBAC](https://tyk.io/docs/ai-management/ai-studio/rbac).
+
+**Workspaces are an access-control scope inside one installation, not tenant isolation.** They
+govern the admin console and the management API only. Request serving, analytics, logs, traces,
+the audit trail, users, teams, roles and the licence stay global to the installation, and the
+shared building blocks below stay readable from every Workspace. Groups that must not see or use
+each other's models, credentials, analytics or audit records need separate AI Studio
+installations, each with its own database.
+
+### What a user sees outside their Workspaces
+
+| Group | Objects | Outside their own Workspace |
+| --- | --- | --- |
+| Shared building blocks | LLMs, tools, data sources, filters, embedders, secrets, file stores, MCP servers | Listed and readable (credentials redacted) by anyone who can read that type in any Workspace, and linkable to an App or catalogue they can write. Changing, deleting, publishing or testing one needs the permission in its own Workspace |
+| Owned objects | Apps, agents, model routers, semantic routers, LLM, data and tool catalogues | Hidden: not in lists, and a direct request answers "not found" |
+| Credentials | App credentials, MCP credentials | Follow their App: hidden when the App is hidden, managed with the permissions in the App's Workspace |
+
+- **Linking is using.** An App linked to an LLM, tool or data source in another Workspace uses
+  that object, and its credentials, when it serves requests. Workspaces control who can change
+  an object, not who can use it, so keep restricted credentials on objects that only the right
+  teams link to, and review App links.
+- **Not covered by Workspaces:** the AI Portal and Chat (a user's team catalogues decide what
+  they see; Apps created in the Portal go into `Default`); request serving on the embedded
+  gateway, edges and Chat or agent sessions (objects from every Workspace are served);
+  edges and namespaces; analytics, logs, traces and the audit trail, including compliance
+  reports and MCP analytics; plugins and webhooks; access management (users, teams, roles, App
+  quotas, the licence); governed metadata, which needs the global `metadata` permission. A route
+  that does not check Workspaces needs a global permission, and a user with only scoped roles
+  gets `403` there.
+- **Tyk Dashboard and Tyk Gateway connections are global:** a user who can run MCP server
+  actions in one Workspace can use any connection.
+- **Names that must be unique** (secret names, agent slugs and the like) are unique across all
+  Workspaces. Creating an object with the name of a hidden one fails with a conflict, which shows
+  that the name exists. Dependency and pending-change counts include hidden objects, without
+  their names or ids.
+- **Secrets and files:** a `$SECRET/NAME` reference must name a secret in the object's own
+  Workspace. Do not keep secrets in file stores: anyone who can read file stores in any
+  Workspace can read every file.
+- **Plugin resources** (for example a registry plugin's MCP servers) are global. Adding one to an
+  App needs write access to the App and the global `plugins:read` permission (`403` without it).
+
+### Creating and moving objects
+
+- Send `workspace_id` with the object. Without it, the object goes into `Default` when the caller
+  holds the write permission globally, into the one Workspace where the caller holds it, or fails
+  with `422` code `workspace_required` when the caller holds it in more than one. A Workspace that
+  does not exist, or where the caller lacks the permission, gives `422` code `invalid_workspace`.
+  Filter a list with `?workspace_id=<id>`.
+- Workspace names are unique ignoring case (up to 128 characters). `Default` always exists and
+  cannot be deleted. A Workspace cannot be deleted while anyone holds a role in it; deleting one
+  moves its objects to `Default`.
+- **Moving an object** (a different `workspace_id` on update) needs write permission in both
+  Workspaces. The object keeps its links, App credentials move with the App, and the move is a
+  pending change for the edges. An object that references a secret in another Workspace cannot
+  move, and a referenced secret cannot move.
+- Upgrading to 2.3.0 puts every object in `Default` and keeps every role assignment global, so
+  access changes only when global assignments are replaced with scoped ones. Every user is in the
+  `Default` team: a global role on that team gives everyone access to every Workspace.
+
+### Scoped role bindings
+
+A binding with `"scope_type":""` (no scope, as in the example above) is global: it applies in
+every Workspace and is the only way to grant permissions on global resources (users, teams,
+roles, plugins, webhooks, edges, analytics, settings). A binding with `"scope_type":"workspace"`
+and the Workspace id in `scope_id` applies only to that Workspace's objects and ignores the
+role's permissions on global resources:
+
+```text
+POST /api/v1/rbac/bindings  {"subject_type":"user","subject_id":44,"role_id":3,"scope_type":"workspace","scope_id":"4"}
+```
+
+Any built-in or custom role can be scoped except Owner, which the API refuses with `409`
+`"code":"owner_scope_forbidden"`. Administrator within a Workspace gives every permission on that
+Workspace's objects only. The RBAC page's permission reference marks each permission Global,
+Shared, Owned or Follows its App. A user's detail page shows effective permissions globally and
+per Workspace.
+
+### Service accounts
+
+A service account (`"account_type":"service"`, from 2.3.0, both editions) is a user for
+automation. See [service accounts](https://tyk.io/docs/ai-management/ai-studio/users#service-accounts).
+
+- It authenticates with its API key only: no password, no SSO, no AI Portal, Chat or
+  notifications. Its generated `svc-...@service-account.invalid` address never receives mail.
+- The key is returned once, in the create response. Store it in a secret manager; a lost key is
+  replaced by rolling it, which stops the old one at once. The account type cannot change later.
+- It cannot join a team or hold Owner; assign roles to it directly, globally or within a
+  Workspace. Setting any of these answers `422` with `"code":"service_account"`.
+- In Enterprise Edition each enabled service account uses one admin seat of the licence;
+  disabling it releases the seat. List them with `account_type=service` on the users list.
+
+### An automated client with its own Workspace
+
+The pattern for a CI pipeline or script that manages its own objects and pushes to edges
+([set up an automated client](https://tyk.io/docs/ai-management/ai-studio/how-to-set-up-workspace-client)):
+
+1. A service account.
+2. Its own Workspace, with the Editor role (or a smaller custom role) bound within it.
+3. A custom role with only `edges:read` and `edges:execute`, bound globally, for pushes (a push
+   is a global action; a role within a Workspace never allows one).
+4. One namespace per team it pushes to.
+
+It then pushes with `only_workspace_id`, so the push is refused while other Workspaces' changes
+are pending; see `hub-and-edge.md`.

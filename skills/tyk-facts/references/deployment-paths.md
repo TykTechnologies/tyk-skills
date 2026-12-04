@@ -1,6 +1,6 @@
 # Deployment paths
 
-Last verified: 2026-11-20 against the tyk-install repository (README, tree, `.env.example` files, `docs/topology-matrix.md`, CI runs), the Tyk documentation, and Gateway `tykio/tyk-gateway:v5.16.0` (open source, file mode)
+Last verified: 2026-12-04 against the tyk-install repository (README, tree, `.env.example` files, `docs/topology-matrix.md`, CI runs), the Tyk documentation, and Gateway `tykio/tyk-gateway:v5.16.0` (open source, file mode)
 
 Which way Tyk can be deployed, what each needs, and where to install it from. Production and
 long-lived installs go through the `tyk-deployment` skill, which plans, runs and reviews them on a
@@ -27,7 +27,7 @@ git clone --depth 1 https://github.com/TykTechnologies/tyk-install <dir>
 | Hybrid | Your Gateways, Pump and local Redis; Tyk Cloud hosts the control plane | "Tyk Cloud account with MDCB credentials" | `docker/hybrid/`, `kubernetes/helm-hybrid/` (`tyk-data-plane` chart) | https://tyk.io/docs/deployment-options/tyk-hybrid |
 | Self-managed multi data centre (MDCB) | Your control plane plus remote data planes | "Dashboard license and MDCB license" | `docker/mdcb/`, `kubernetes/helm-mdcb/` (`tyk-control-plane` and `tyk-data-plane` charts) | https://tyk.io/docs/api-management/mdcb |
 | Tyk Operator | Kubernetes controller reconciling Tyk resources | "Operator license" | `kubernetes/standalone-operator/` | https://tyk.io/docs/tyk-stack/tyk-operator/installing-tyk-operator |
-| AI Studio | AI Studio, Edge Gateway, PostgreSQL | "none for Community Edition, AI license for Enterprise Edition" | `docker/ai-studio/`, `kubernetes/helm-ai-studio/` | https://tyk.io/docs/ai-management/ai-studio/installation/overview |
+| AI Studio | AI Studio, Edge Gateway, PostgreSQL | "none for Community Edition, AI license for Enterprise Edition" | `docker/ai-studio/`, `kubernetes/helm-ai-studio/`, `baremetal/` (rpm/deb with systemd; AI Studio and Edge Gateway packages for both editions) | https://tyk.io/docs/ai-management/ai-studio/installation/overview |
 | Tyk Cloud | Fully managed SaaS | Tyk Cloud account | none (hosted) | https://tyk.io/docs/tyk-cloud |
 | Air-gapped | Self-Managed or open source with no access to public registries | as for the topology chosen | mirror the images or packages of the chosen path; see the docs guide, and `docs/air-gapped.md` in tyk-install for each path | https://tyk.io/docs/api-management/air-gapped-deployment |
 
@@ -39,11 +39,18 @@ Notes, each from the cited source:
   Loki, Grafana) exists for Self-Managed and Hybrid: `docker/observability/`, `kubernetes/observability/`
   (tyk-install README).
 - Bare metal: rpm/deb packages with systemd, no containers (tyk-install `baremetal/`), for every
-  packaged component: Gateway, Dashboard, Pump, MDCB (control-plane side), Developer Portal and
-  Tyk Sync; single sign-on uses the Identity Broker built into the Dashboard and Portal. The
-  topology matrix (`docs/topology-matrix.md`) verifies the Gateway path end to end and marks the
-  others `bundled` (artifacts exist). A data-plane or hybrid Gateway, AI Studio and Tyk Operator
+  packaged component: Gateway, Dashboard, Pump, MDCB (control-plane side), Developer Portal,
+  Tyk Sync and AI Studio; single sign-on uses the Identity Broker built into the Dashboard and
+  Portal. The topology matrix (`docs/topology-matrix.md`) verifies the Gateway path end to end and
+  marks the others `bundled` (artifacts exist). A data-plane or hybrid Gateway and Tyk Operator
   have no bare-metal path.
+- AI Studio on bare metal (tyk-install `baremetal/README.md`): `install.sh --components` takes
+  `ai-studio` and `edge-gateway` (Community Edition, packages `tyk-ai-studio` and
+  `tyk-microgateway`) and `ai-studio-ee` and `edge-gateway-ee` (Enterprise Edition, packages
+  `tyk-ai-studio-ee` and `tyk-microgateway-ee`). Install one edition of each per host: the
+  Community and Enterprise packages install the same files and service. The Enterprise packages and their licence
+  (`TYK_AI_LICENSE`, issued for AI Studio 2.3) are covered in the same README; see also
+  https://tyk.io/docs/ai-management/ai-studio/installation/linux
 - MDCB: it serves its RPC service on port 9091 by default; when the control plane is unavailable
   the data planes "will continue to handle API requests, rejecting only new authorization tokens
   created on other Gateways"; the Synchroniser, which pushes keys, certificates and OAuth clients
