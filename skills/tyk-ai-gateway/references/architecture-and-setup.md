@@ -1,6 +1,6 @@
 # Architecture and setup
 
-Last verified: 2026-11-19 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
+Last verified: 2026-12-04 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
 
 The examples use the evaluation stack in `assets/eval-stack/`.
 
@@ -9,6 +9,7 @@ See [overview](https://tyk.io/docs/ai-management/ai-studio/overview),
 [quickstart](https://tyk.io/docs/ai-management/ai-studio/quickstart),
 [control plane variables](https://tyk.io/docs/ai-management/ai-studio/ai-studio-env),
 [edge gateway variables](https://tyk.io/docs/ai-management/ai-studio/edge-gateway-env),
+[Linux packages](https://tyk.io/docs/ai-management/ai-studio/installation/linux),
 [release notes](https://tyk.io/docs/developer-support/release-notes/ai-studio).
 
 ## What it is made of
@@ -25,8 +26,9 @@ no Tyk Dashboard.
 
 Both Tyk images run at the same tag. This skill is written for AI Studio 2.3. Step 1 of
 `SKILL.md` looks the tag up on Docker Hub (the highest 2.3 tag by version order, skipping
-unstable builds) and writes it to `.env` as `AISTUDIO_TAG`; as of 2026-11-19 all four images
-carry the same 2.3 tag. Compose refuses to start the stack without it:
+unstable builds) and writes it to `.env` as `AISTUDIO_TAG`. The stable `v2.3.0` tag is
+published for all four images, and for the two FIPS images below, and the release notes give
+each image's digest. Compose refuses to start the stack without it:
 `required variable AISTUDIO_TAG is missing a value: look up the AI Studio 2.3 tag on Docker Hub (SKILL.md step 1) and set AISTUDIO_TAG in .env`.
 
 Two deployment modes (see [installation](https://tyk.io/docs/ai-management/ai-studio/installation/overview)):
@@ -47,6 +49,53 @@ The images are distroless and run as uid `65532`. Their working directories
 (`/opt/tyk-ai-studio/`, `/opt/tyk-microgateway/`) are not writable by that user, so every
 writable path must point at a volume the user owns. The evaluation stack does this with an init
 container that runs `chown -R 65532:65532` on two named volumes.
+
+## Linux packages
+
+AI Studio 2.3.0 is also published as DEB and RPM packages for amd64, arm64 and s390x (Ubuntu
+and Debian; RHEL, CentOS 7-9 and Amazon Linux 2 and 2023), on packagecloud:
+
+| Edition | AI Studio | Edge Gateway | Repository |
+| --- | --- | --- | --- |
+| Community | `tyk-ai-studio` | `tyk-microgateway` | `tyk/tyk-ai-studio` (AI Studio), `tyk/tyk-ai-microgateway` (Edge Gateway) |
+| Enterprise | `tyk-ai-studio-ee` | `tyk-microgateway-ee` | `tyk/tyk-ee-unstable` |
+
+- The packages install systemd services `tyk-ai-studio` and `tyk-microgateway`, run as a `tyk`
+  user, under `/opt/tyk-ai-studio/` and `/opt/tyk-microgateway/`. Each reads its settings from
+  `/etc/default/<service>` (`/etc/sysconfig/<service>` on RPM systems), which ships placeholder
+  secrets to replace.
+- Ports as the Linux guide sets them: AI Studio `8080` (UI and API) and `9090` (embedded
+  gateway), gRPC for edges on `GRPC_PORT` (the guide uses `50051`); the Edge Gateway on `PORT`,
+  which must differ from `8080` when it shares a host with AI Studio (the guide uses `9091`).
+- The Edge Gateway package enables the analytics pulse
+  (`PLUGINS_CONFIG_PATH=/opt/tyk-microgateway/config/analytics-pulse-config.yaml`), which sends
+  edge analytics, proxy logs and budget spend to AI Studio.
+
+See [Install Tyk AI Studio on Linux](https://tyk.io/docs/ai-management/ai-studio/installation/linux)
+(Enterprise) and, for the Community packages, the deployment-packages page of the public
+repository (https://github.com/TykTechnologies/ai-studio/blob/v2.3.0/docs/site/docs/deployment-packages.md).
+
+## FIPS 140-3 builds
+
+From 2.3.0, AI Studio and the Edge Gateway are also built for FIPS 140-3, with the Go
+Cryptographic Module v1.0.0 (CMVP certificate #5247)
+([release notes](https://tyk.io/docs/developer-support/release-notes/ai-studio)):
+
+- **Packages** (amd64, arm64, s390x): `tyk-ai-studio-fips` and `tyk-microgateway-fips`
+  (Community repositories), `tyk-ai-studio-fips-ee` and `tyk-microgateway-fips-ee` (Enterprise).
+- **Images** (amd64, arm64; Enterprise): `tykio/tyk-ai-studio-fips` and
+  `tykio/tyk-microgateway-fips`, with the same paths, ports and settings as the standard images.
+- Both log a `FIPS 140-3` line at start and report it in the `fips` block of `GET /health`. A
+  database can move between standard and FIPS builds; a FIPS build re-encrypts existing secrets
+  in the background and updates each password at the user's next login.
+- In FIPS mode only TLS 1.2 and 1.3 with approved ciphers and curves are allowed, PostgreSQL
+  needs SCRAM-SHA-256, plugins need FIPS builds, and every LLM needs its own signing secret. Let
+  the background re-encryption finish before enforcing strict mode (`GODEBUG=fips140=only`).
+- Tyk's FIPS policy lists AI Studio and the AI Studio Edge Gateway among its FIPS products and
+  calls them FIPS-compliant, not FIPS-certified
+  ([FIPS releases](https://tyk.io/docs/developer-support/release-types/fips-release)); how FIPS
+  products are licensed is in the `tyk-facts` skill.
+  Packages published under `-fips` names before 2.3 were standard builds.
 
 ## The evaluation stack
 
@@ -144,10 +193,13 @@ what sends edge usage to the control plane. Leave it set.
 ### Internal addresses
 
 AI Studio 2.3 refuses to call an LLM on a private or loopback address unless the host is
-allowed. Without the allow list the stand-ins fail on the edge:
+allowed (`LLM_UPSTREAM_BLOCK_INTERNAL` defaults to `true` from 2.3.0, and shared address space
+such as `100.64.0.0/10` counts as internal;
+[outbound network policy](https://tyk.io/docs/ai-management/ai-studio/outbound-network-policy)).
+An LLM pointed at a stand-in's IP address, which is not on the allow list, fails on the edge:
 
 ```text
-502 {"error":{"code":"api_error","message":"failed to make upstream request for streaming: connection to internal address 10.245.1.4 blocked by LLM_UPSTREAM_BLOCK_INTERNAL","type":"api_error"}}
+502 {"error":{"code":"api_error","message":"upstream endpoint not permitted: upstream host \"192.168.237.3\" is an internal address — blocked by LLM_UPSTREAM_BLOCK_INTERNAL","type":"api_error"}}
 ```
 
 The stack names the two stand-ins in `LLM_UPSTREAM_ALLOWED_INTERNAL_HOSTS` on the control
@@ -206,32 +258,31 @@ registration answers `201`. The API token keeps working after the container is r
 
 | Endpoint | Control plane (`8080`) | Edge |
 | --- | --- | --- |
-| `GET /health` | `200 {"fips":{"enabled":false,...},"status":"ok"}` | `200 {"fips":{...},"service":"microgateway","status":"ok"}` |
-| `GET /ready` | `200 {"status":"ready"}` | `200` with `"status":"ready"`, `config_source`, `control_connected`, `control_endpoint` and a `plugin_health` block |
+| `GET /health` | `200 {"fips":{"enabled":false,"version":"latest","enforced":false},"status":"ok"}` | `200 {"fips":{"enabled":false,"version":"latest","enforced":false},"service":"microgateway","status":"ok"}` |
+| `GET /ready` | `200 {"status":"ready"}` | `200` with `"status":"ready"`, `config_source`, `control_connected`, `control_endpoint`, `database_full`, a `plugin_health` block and `plugins_not_ready` |
 
 The edge's `/ready` stays `200` while the control plane is down; read `control_connected`
 (`false` then) to see whether it reaches one.
 
 ## Telemetry
 
-The control plane sends usage statistics to `https://telemetry.tyk.technology` by default
-([Telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry): "enabled by default").
-Started with default settings and no network, the Community control plane logs, within a second
-of starting:
+From 2.3.0 AI Studio sends nothing to Tyk until you turn it on. It has two reports, each off by
+default ([Telemetry](https://tyk.io/docs/ai-management/ai-studio/telemetry)):
 
-```text
-Warning: Failed to send telemetry data: failed to send telemetry request: Post "https://telemetry.tyk.technology": dial tcp: lookup telemetry.tyk.technology ...
-```
+| Report | Edition | Turn it on | Helm value |
+| --- | --- | --- | --- |
+| Anonymised usage statistics, hourly, to `https://telemetry.tyk.technology` | Community and Enterprise | `TELEMETRY_ENABLED=true` | `config.telemetryEnabled: true` |
+| Licence usage reports (counts of LLMs, Apps, users, chats and API interactions, licence key hashed) | Enterprise | `LICENSE_DISABLE_TELEMETRY=false` | `config.licenseTelemetryEnabled: true` |
 
-Switch it off with `TELEMETRY_ENABLED=false`. The log then says `Telemetry is disabled`.
+With neither variable set, the 2.3.0 control plane logs `Telemetry is disabled`. Before 2.3.0
+both reports were on by default; after an upgrade they stay off unless the configuration turns
+them on. For the Linux packages, set the variables in `/etc/default/tyk-ai-studio` and restart
+the service. The stack sets both variables to their off values explicitly.
 
-Two more settings keep an evaluation stack quiet:
-
-- `MARKETPLACE_ENABLED=false` stops the plugin marketplace index sync. The log says
-  `Marketplace is disabled via MARKETPLACE_ENABLED=false`. With the marketplace off,
-  `GET /api/v1/marketplace/plugins` is not registered and returns the admin UI page.
-- `LICENSE_DISABLE_TELEMETRY=true` is the Enterprise licence telemetry switch
-  (see [control plane variables](https://tyk.io/docs/ai-management/ai-studio/ai-studio-env)).
+`MARKETPLACE_ENABLED=false` also keeps an evaluation stack quiet: it stops the plugin
+marketplace index sync, and the log says `Marketplace is disabled via MARKETPLACE_ENABLED=false`.
+With the marketplace off, `GET /api/v1/marketplace/plugins` is not registered and returns the
+admin UI page.
 
 ## Installing for real
 

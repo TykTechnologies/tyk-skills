@@ -1,9 +1,16 @@
 # Guardrails, audit trail, analytics and metrics
 
-Last verified: 2026-11-19 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
+Last verified: 2026-12-04 against AI Studio 2.3.0 (`tykio/tyk-ai-studio`, `tykio/tyk-microgateway`, `tykio/tyk-ai-studio-ent`, `tykio/tyk-microgateway-ent`)
 
 Filters, guardrails, compliance events and the audit trail need the Enterprise images with a
 licence; analytics and metrics work on both editions.
+
+This file covers filters and guardrails on ordinary prompts and answers, what a caller gets when
+one blocks, compliance events, the audit trail, analytics and metrics. Guardrails on agent
+traffic (tool results, quarantine, tool calls, tool definitions), providers, tuning (shadow mode,
+LLM judge, trusted prompt templates, exceptions, App guardrail capability) and guardrail alerts
+to webhooks are in `guardrails-for-agents.md`. Agent sessions, turns and spans are in
+`agent-tracing.md`.
 
 See [Filters](https://tyk.io/docs/ai-management/ai-studio/filters),
 [Guardrails](https://tyk.io/docs/ai-management/ai-studio/guardrails),
@@ -23,7 +30,7 @@ Enterprise installation holds five guardrails, not attached to anything:
 | 1 | Credentials in prompts (block) | `secrets` | block |
 | 2 | Personal data before the vendor (redact) | `pii` | redact |
 | 3 | Prompt injection heuristics (log) | `injection` | log |
-| 4 | Prompt injection in tool results (quarantine) | `injection` | log; tool results quarantined |
+| 4 | Prompt injection in tool results (quarantine) | `injection` | log; tool results quarantined (`guardrails-for-agents.md`) |
 | 5 | Credential leakage in responses (block) | `secrets`, `leak` | block (response filter) |
 
 Attach filters to an LLM, then push:
@@ -48,7 +55,22 @@ What callers get (the stand-in LLMs echo the prompt back):
 
 So: a request block or redaction acts before the vendor sees anything; a response block on a
 non-streaming call replaces the answer; on a stream it ends the stream, and text already
-streamed stays with the client. Match on the reason code, not the message text.
+streamed stays with the client. A response guardrail cannot mask: **Redact** on a response filter
+records the finding and lets the answer through unchanged. Match on the reason code, not the
+message text.
+
+| Reason code (`reason_code`, `X-Tyk-AI-Guardrail-Reason`) | Cause |
+| --- | --- |
+| `guardrail_detected` | The provider flagged the text |
+| `guardrail_too_large_to_scan` | A message or tool result is longer than `budget.max_scan_chars` |
+| `guardrail_scan_budget_exceeded` | The request needs more than `budget.max_pieces` or `budget.time_ms` |
+| `guardrail_unavailable` | The provider failed and the filter fails closed |
+| `guardrail_unscanned` | The provider rejected the text, or it could not be decoded |
+| `guardrail_unreadable_request` | The JSON body has a repeated key, or keys that differ only in case |
+
+The reason never contains the matched text, a score or the detector; a script filter's block
+message is unchanged. See
+[When a guardrail blocks a request](https://tyk.io/docs/ai-management/ai-studio/guardrails#when-a-guardrail-blocks-a-request).
 
 Create your own guardrail (built-in pattern library, no network call):
 
@@ -63,7 +85,8 @@ python3 <skill-dir>/scripts/aistudio_admin.py request POST /api/v1/filters --dat
 A script filter takes `"kind":"script"` and a base64-encoded Tengo `script`; one whose script
 sets `output := {block: ..., payload: "", message: "..."}` is created with `201`. A filter
 `PATCH` that sends only `description` keeps the rest. `GET /api/v1/filters/guardrail-providers`
-lists the providers in both editions (built-in, Azure AI Content Safety and others).
+lists the providers in both editions (built-in, Azure AI Content Safety and others); what each
+one detects is in `guardrails-for-agents.md`.
 
 **Community Edition refuses to create a filter:**
 
@@ -106,7 +129,8 @@ GET /api/v1/audit/records?page_size=3
   (`record_reads` is `false`).
 - Secrets are redacted in the diff: creating a secret records
   `"value":{"old":null,"new":"[REDACTED]"}`.
-- LLM traffic is not in the audit trail; that is what analytics and proxy logs are for. See
+- LLM traffic is not in the audit trail; that is what analytics, proxy logs and Agent Call
+  Tracing (`agent-tracing.md`) are for. See
   [Audit trail](https://tyk.io/docs/ai-management/ai-studio/audit-trail).
 
 Community Edition:

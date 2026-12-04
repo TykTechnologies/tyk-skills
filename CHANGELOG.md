@@ -6,6 +6,25 @@ repository. The version in `plugin.json` and every other manifest matches the ne
 
 ## [Unreleased]
 
+### Changed
+
+- `tyk-ai-gateway`: refreshed for AI Studio 2.3.0. Telemetry is off by default; the `/v1` and
+  `/ai/` bridge forwards more OpenAI parameters and enforces `tool_choice`; `/v1/models` lists
+  capabilities per model; Gemini Platform (Vertex) on `/v1` and `/ai/`; decision models, native
+  SDK operations, Linux and FIPS packages; edition rows for every 2.3 feature.
+- `tyk-ai-gateway`: new references for Agent Call Tracing and for guardrails on agent traffic
+  (tool results, tool calls and definitions, tuning, alerts); Workspaces and service accounts in
+  depth; active-active control planes, the edge analytics backlog and the 2.3 upgrade; MCP
+  governance on open source Tyk Gateways, MCP analytics, the Prompt Compressor and the current
+  plugin marketplace.
+- `tyk-facts`, `tyk-deployment`: AI Studio 2.3.0 images and packages; AI Studio and its Edge
+  Gateway on bare metal.
+- `tyk-gitops-sync-operator`, `tyk-observability`, `tyk-authentication`,
+  `tyk-developer-portal-setup`: Tyk Sync and API categories, owned analytics, the IP allow list
+  and client address headers, Portal catalogue audiences.
+- `tyk-mcp-gateway`, `tyk-migration-planner`: AI Studio governing MCP proxies on open source
+  Gateways, and Agent Call Tracing for Portkey users.
+
 ## [0.1.0] - 2026-11-26
 
 First public release.

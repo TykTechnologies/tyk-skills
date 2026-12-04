@@ -1,6 +1,6 @@
 # Pitfalls and limitations
 
-Last verified: 2026-11-19 against Tyk Gateway 5.16.0 (`tykio/tyk-gateway:v5.16.0`, open source), Keycloak 26.8.1, Ory Hydra v26.2.0
+Last verified: 2026-12-04 against Tyk Gateway 5.16.0 and 5.16.3 (`tykio/tyk-gateway:v5.16.0`, open source), Keycloak 26.8.1, Ory Hydra v26.2.0
 
 The file that holds the detail is named in brackets. `scripts/check_auth.py` flags the ones a definition
 can show.
@@ -56,6 +56,13 @@ can show.
     `meta_data` sets `rate_limit_pattern` (for example `$tyk_meta.partner`): a second
     partner's first request gets 429. The pattern's value is shared across APIs, so include
     the API in it for per-API limits. (`multiple-keyless-custom.md`)
+22. **The IP allow list trusts client headers.** `ipAccessControl` (classic `allowed_ips`)
+    checks the address from `X-Real-IP` first, then `X-Forwarded-For` (the left-most entry
+    unless `http_server_options.xff_depth` is set), and only then the TCP peer, so a client
+    that reaches the Gateway directly can send an allowed address in either header. Rely on the list only behind an edge proxy
+    that overwrites both headers, and set `xff_depth` to the proxy's position in the chain. See
+    https://tyk.io/docs/tyk-oss-gateway/configuration#http_server_options-xff_depth and
+    https://github.com/TykTechnologies/tyk/blob/v5.16.3/request/real_ip.go.
 
 ## Limitations: what the product does not do
 

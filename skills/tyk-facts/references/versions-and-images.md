@@ -1,6 +1,6 @@
 # Versions and images
 
-Last verified: 2026-11-25 against Docker Hub tags, GitHub tags and releases, the Tyk Helm chart repository and the Tyk release notes
+Last verified: 2026-12-04 against Docker Hub tags, GitHub tags and releases, the Tyk Helm chart repository, the packagecloud package indexes and the Tyk release notes, including AI Studio 2.3.0
 
 Never write a version as "the latest" from memory. Resolve it with the commands below, then
 say which source you used and when. The tags in the "Example" column are the newest strict
@@ -8,7 +8,7 @@ say which source you used and when. The tags in the "Example" column are the new
 
 ## Components
 
-| Component | Docker Hub image | Licence | Example as of 2026-11-25 | Release notes |
+| Component | Docker Hub image | Licence | Example as of 2026-12-04 | Release notes |
 | --- | --- | --- | --- | --- |
 | Tyk Gateway (open source build) | `tykio/tyk-gateway` | MPL 2.0 | `v5.16.3` | https://tyk.io/docs/developer-support/release-notes/gateway |
 | Tyk Gateway Enterprise Edition build | `tykio/tyk-gateway-ee` | Licensed (`ee` features) | `v5.16.3` | https://tyk.io/docs/developer-support/release-notes/gateway |
@@ -18,8 +18,9 @@ say which source you used and when. The tags in the "Example" column are the new
 | MDCB | `tykio/tyk-mdcb-docker` | Licensed | `v2.14.0` | https://tyk.io/docs/developer-support/release-notes/mdcb |
 | Tyk Operator | `tykio/tyk-operator` | Licensed | `v1.6.0` | https://tyk.io/docs/developer-support/release-notes/operator |
 | Tyk Sync | `tykio/tyk-sync` | Licensed Dashboard required | `v2.3.0` | https://tyk.io/docs/developer-support/release-notes/sync |
-| AI Studio Community Edition | `tykio/tyk-ai-studio` (Edge Gateway: `tykio/tyk-microgateway`) | AGPL-3.0 | 2.3 line: resolve live ("AI Studio 2.3" below) | https://tyk.io/docs/developer-support/release-notes/ai-studio |
-| AI Studio Enterprise Edition | `tykio/tyk-ai-studio-ent` (Edge Gateway: `tykio/tyk-microgateway-ent`) | Licensed | 2.3 line: resolve live ("AI Studio 2.3" below) | https://tyk.io/docs/developer-support/release-notes/ai-studio |
+| AI Studio Community Edition | `tykio/tyk-ai-studio` (Edge Gateway: `tykio/tyk-microgateway`) | AGPL-3.0 | `v2.3.0` (resolve live: "AI Studio 2.3" below) | https://tyk.io/docs/developer-support/release-notes/ai-studio |
+| AI Studio Enterprise Edition | `tykio/tyk-ai-studio-ent` (Edge Gateway: `tykio/tyk-microgateway-ent`) | Licensed | `v2.3.0` (resolve live: "AI Studio 2.3" below) | https://tyk.io/docs/developer-support/release-notes/ai-studio |
+| AI Studio FIPS 140-3 builds (Enterprise) | `tykio/tyk-ai-studio-fips` (Edge Gateway: `tykio/tyk-microgateway-fips`), amd64 and arm64 | Licensed | `v2.3.0` | https://tyk.io/docs/developer-support/release-notes/ai-studio |
 | Helm charts | `tyk-helm` repository, https://helm.tyk.io/public/helm/charts/ | MPL-2.0 (https://github.com/TykTechnologies/tyk-charts) | chart `5.5.0` | https://tyk.io/docs/developer-support/release-notes/helm-chart |
 
 Sources for the licence column: Gateway and Pump open source, everything else licensed:
@@ -100,6 +101,10 @@ EOF
 
 ### AI Studio 2.3
 
+`v2.3.0` is the stable 2.3 release (29 November 2026 in the release notes), published for
+`tyk-ai-studio`, `tyk-ai-studio-ent`, `tyk-microgateway`, `tyk-microgateway-ent`,
+`tyk-ai-studio-fips` and `tyk-microgateway-fips`; the release notes give each image's digest.
+
 Resolve the AI Studio tag with this lookup, not with `newest`. It lists the 2.3 tags of one
 image, skips unstable builds and prints the highest by version order (a plain `vX.Y.Z` tag
 ranks above any tag with a suffix). Use the exact tag it prints. The control plane and the Edge
@@ -116,6 +121,20 @@ A failed lookup is a failure. Say so and stop; never fall back to an example tag
 it is one. The newest tag is also not automatically the right one: check it against the
 "Compatibility Matrix For Tyk Components" in the Gateway release notes for the release you
 deploy, and against the support channel the user needs (latest or long-term support).
+
+AI Studio 2.3.0 is also published as DEB and RPM packages (amd64, arm64, s390x) on packagecloud
+(https://tyk.io/docs/ai-management/ai-studio/installation/linux; the Community packages are
+described in https://github.com/TykTechnologies/ai-studio/blob/v2.3.0/docs/site/docs/deployment-packages.md):
+
+| Edition | Packages | packagecloud repository |
+| --- | --- | --- |
+| Community | `tyk-ai-studio`, `tyk-ai-studio-fips` | `tyk/tyk-ai-studio` |
+| Community Edge Gateway | `tyk-microgateway`, `tyk-microgateway-fips` | `tyk/tyk-ai-microgateway` |
+| Enterprise | `tyk-ai-studio-ee`, `tyk-microgateway-ee`, `tyk-ai-studio-fips-ee`, `tyk-microgateway-fips-ee` | `tyk/tyk-ee-unstable` |
+
+Check a version in the repository's package index, for example
+`https://packagecloud.io/tyk/tyk-ee-unstable/ubuntu/dists/jammy/main/binary-amd64/Packages`.
+Packages published under `-fips` names before 2.3 were standard builds.
 
 Public source repositories: use tags, not the "Latest release" badge. The GitHub release
 objects lag the tags for some repositories (`tyk-pump` shows `v1.16.0` as its "latest" release
@@ -180,12 +199,10 @@ helm show values tyk-helm/tyk-stack | grep -A3 'repository: tykio/tyk-gateway'
   Gateway config: set enable_hashed_keys_listing to true in tyk.conf (or
   TYK_GW_ENABLEHASHEDKEYSLISTING)`; status code and format are unchanged.
 - **The `tyk-install` repository pins versions and updates them by automation.** Its public
-  history shows recurring `chore: sync component versions` commits by `github-actions[bot]`,
-  and its pins can trail Docker Hub: `docker/self-managed/.env.example` pins Gateway and
-  Dashboard `v5.16.0` and Portal `v1.20.0` while Docker Hub serves `v5.16.3` and `v1.20.1`, and
-  `docker/ai-studio/.env.example` pins AI Studio `v2.2.2`
-  (https://github.com/TykTechnologies/tyk-install). Read the `.env.example` you deploy from and
-  set the tags you resolved; do not assume.
+  history shows recurring `chore: sync component versions` commits by `github-actions[bot]`.
+  Between those runs a pin can trail Docker Hub, and a pin can name a pre-release tag after the
+  stable release is out (https://github.com/TykTechnologies/tyk-install). Read the
+  `.env.example` you deploy from and set the tags you resolved; do not assume.
 - **Gateway and Dashboard versions move together.** They ship as matched releases: both
   shipped 5.13.0, 5.14.0, 5.15.0, 5.16.0 and 5.16.3 (compare the release-notes pages above).
   5.16.1 and 5.16.2 have no stable image tags; the 5.16 line went from `v5.16.0` to `v5.16.3`.

@@ -628,8 +628,8 @@ class AdminEnvValidatorTests(unittest.TestCase):
 @unittest.skipUnless(GENERATOR_OK, SKIP_REASON)
 class VersionGateTests(unittest.TestCase):
     def test_boundary(self):
-        # A pre-release of 2.3.0 is accepted (until 2.3.0 is published it is the only 2.3
-        # image on Docker Hub); anything from the 2.2 line or older is refused.
+        # 2.3.0 and its pre-releases are accepted; anything from the 2.2 line or older is
+        # refused.
         for accepted in ("v2.3.0", "v2.3.0-rc4", "v2.3.0-beta.2", "v2.3.1", "v2.4.0-beta.1", "v2.10.0", "v3.0.0"):
             generator.check_module_version_support({"ai-studio"}, Args(accepted))
         for refused in ("v2.2.2", "v2.2.0", "v2.2.0-beta.1", "v2.1.0", "v1.9.9"):

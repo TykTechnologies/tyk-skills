@@ -1,6 +1,6 @@
 # Portkey (AI gateway) to Tyk
 
-Last verified: 2026-11-19 against the Tyk AI Studio 2.3 and Tyk Gateway 5.16 documentation, the Portkey pages linked below, and AI Studio 2.3.0 as described in the `tyk-ai-gateway` skill
+Last verified: 2026-12-04 against the Tyk AI Studio 2.3 and Tyk Gateway 5.16 documentation, the Portkey pages linked below, and AI Studio 2.3.0 as described in the `tyk-ai-gateway` skill
 
 Mapping for teams moving LLM and agent traffic from Portkey, or another AI gateway with the same
 concepts, onto Tyk. LLM traffic maps to Tyk AI Studio; MCP server traffic maps to the MCP Gateway
@@ -33,6 +33,7 @@ version in use, before mapping.
 | Guardrails (PII, secrets, prompt attacks) | Guardrail filters with detection providers; script filters. "Filter execution is an Enterprise Edition feature" | Enterprise. The filters page says Community can create filters but not run them; Community Edition 2.3.0 refuses `POST /api/v1/filters` with `403` "Filter scripting is an Enterprise feature." (the `tyk-ai-gateway` skill) | https://tyk.io/docs/ai-management/ai-studio/guardrails, https://tyk.io/docs/ai-management/ai-studio/filters | verified |
 | Semantic cache | Semantic Caching (Advanced LLM Cache plugin), "off by default"; it looks for an exact match first | Enterprise | https://tyk.io/docs/ai-management/ai-studio/semantic-caching | verified |
 | Request logs, cost and usage analytics | Analytics: usage, cost and performance of LLMs, tools and chat; proxy logs per LLM and App. "In the Community Edition, AI Studio records usage and cost data. Budget totals and the Compliance dashboard are Enterprise Edition features." On Community Edition 2.3.0 the token, cost and proxy-log analytics endpoints answer (the `tyk-ai-gateway` skill) | Community and Enterprise | https://tyk.io/docs/ai-management/ai-studio/analytics | verified |
+| Traces of agent sessions (Portkey tracing with `x-portkey-trace-id`, https://portkey.ai/docs/product/observability/traces) | Agent Call Tracing (from AI Studio 2.3.0): sessions, turns and spans built from the LLM, tool, MCP and data source calls that pass through the gateway, with no SDK in the agent; transcript and timeline views, JSON or Markdown export, OTLP export to backends such as Langfuse or Datadog LLM Observability. The gateway reads Portkey's `X-Portkey-Trace-Id`, `X-Portkey-Span-Id` and `X-Portkey-Parent-Span-Id` and Helicone's session headers, so clients that send them need no change. When a request carries both `traceparent` and Portkey headers, Tyk uses `traceparent`; Portkey gives its own headers precedence. Off until `AGENT_TRACING_ENABLED` is set | Enterprise | https://tyk.io/docs/ai-management/ai-studio/agent-tracing, https://tyk.io/docs/ai-management/ai-studio/agent-tracing-headers-reference | verified |
 | Audit of admin changes | Audit trail of actions on the management API (not a request log). "The Community Edition records nothing" | Enterprise | https://tyk.io/docs/ai-management/ai-studio/audit-trail | verified |
 | SSO, fine-grained roles | Advanced SSO (SAML, OIDC), fine-grained RBAC | Enterprise | https://tyk.io/docs/ai-management/ai-studio/overview | verified |
 | Prompt library / playground | Chat interface and AI Portal apps; no Tyk page documents a prompt library (https://tyk.io/docs/llms-full.txt) | Community and Enterprise | https://tyk.io/docs/ai-management/ai-studio/overview | no direct equivalent verified |
@@ -44,7 +45,7 @@ version in use, before mapping.
 | Govern remote MCP servers (auth, rate limits, tool allow lists) | MCP proxies in Tyk Gateway (from v5.13), with per-tool, per-resource and per-prompt access rights and rate limits in policies | https://tyk.io/docs/ai-management/mcp-gateway/overview, https://tyk.io/docs/ai-management/mcp-gateway/policies | verified |
 | Expose existing REST APIs as MCP tools | REST API to MCP proxies (from v5.15.0; Availability "Enterprise") | https://tyk.io/docs/ai-management/mcps/api-to-mcp | verified; licensing: see `tyk-facts` |
 | OAuth 2.1 for MCP clients | Protected Resource Metadata on the MCP proxy | https://tyk.io/docs/ai-management/mcp-gateway/oauth-2-1 | verified |
-| Use Gateway MCP proxies from AI Studio apps | Tyk Dashboard MCP integration: "It imports the MCP proxies of the Dashboard. An administrator reviews each one and publishes it in the AI Portal" | https://tyk.io/docs/ai-management/ai-studio/tyk-mcp-integration | verified (Enterprise) |
+| Use Gateway MCP proxies from AI Studio apps | Tyk Dashboard MCP integration: "It imports the MCP proxies of the Dashboard. An administrator reviews each one and publishes it in the AI Portal". Without a Dashboard, a Tyk Gateway (open source) connection (from AI Studio 2.3.0) imports and creates MCP proxies on open source Tyk Gateway 5.13 or later nodes that share one Redis, and issues keys with per-server tool allow-lists, rate limits and quotas; REST API to MCP proxies and policies still need a Dashboard. Tyk Pump 1.16 or later can send MCP usage to AI Studio for either connection kind | https://tyk.io/docs/ai-management/ai-studio/tyk-mcp-integration, https://tyk.io/docs/ai-management/ai-studio/tyk-oss-gateway-mcp, https://tyk.io/docs/ai-management/ai-studio/tyk-mcp-analytics | verified (Enterprise) |
 | Publish MCP servers to developers | Developer Portal MCP Products (Portal 1.19.0 or later) | https://tyk.io/docs/portal/api-products | verified |
 
 Building the Gateway side: the `tyk-mcp-gateway` skill. Publishing in the Developer Portal: the
@@ -53,7 +54,8 @@ Building the Gateway side: the `tyk-mcp-gateway` skill. Publishing in the Develo
 ## Migration notes
 
 - **Pick the edition first.** Budget enforcement, model and semantic routers, filter and
-  guardrail execution, semantic caching and the audit trail need AI Studio Enterprise. Community
+  guardrail execution, semantic caching, Agent Call Tracing and the audit trail need AI Studio
+  Enterprise. Community
   Edition (AGPL-3.0, https://github.com/TykTechnologies/ai-studio) covers the proxy, failover,
   analytics, secrets and apps.
 - **Cut over per application, and test what the app depends on.** Point one app at the AI Studio

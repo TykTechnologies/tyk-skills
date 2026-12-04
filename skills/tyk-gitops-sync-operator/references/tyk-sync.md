@@ -1,6 +1,6 @@
 # Tyk Sync: commands, files, IDs, deletion, authentication
 
-Last verified: 2026-11-17 against Tyk Sync 2.3.0 (`tykio/tyk-sync:v2.3.0`), Tyk Dashboard 5.16.0 and Tyk Gateway 5.16.0
+Last verified: 2026-12-04 against Tyk Sync 2.3.0 (`tykio/tyk-sync:v2.3.0`), Tyk Dashboard 5.16.0 and 5.16.3 and Tyk Gateway 5.16.0
 
 The commands, output lines and exit codes below are those of the images above. Public pages:
 https://tyk.io/docs/api-management/automations/sync (overview),
@@ -95,7 +95,7 @@ and writes:
 
 | File | Object | Shape |
 | --- | --- | --- |
-| `oas-<api id>.json` | Tyk OAS API | `{"oas": {<the Tyk OAS document>}, "hook_references": [], "is_site": false, "sort_by": 0, "user_group_owners": [], "user_owners": []}` |
+| `oas-<api id>.json` | Tyk OAS API | `{"oas": {<the Tyk OAS document>}, "hook_references": [], "is_site": false, "sort_by": 0, "user_group_owners": [], "user_owners": []}`, plus `"categories": [...]` when the API has categories |
 | `mcp-<api id>.json` | MCP proxy | the same wrapper plus an `api_definition` object whose `application_protocol` is `mcp` |
 | `api-<api id>.json` | Tyk Classic API | `{"api_definition": {...}, ...}` |
 | `policy-<policy id>.json` | Policy | the policy object, with `_id`, `id` and `org_id` |
@@ -122,6 +122,18 @@ writes to another Dashboard (see "IDs").
 no file. Tyk Sync has no command for keys, certificates, users or Dashboard settings; the four
 commands above are all it has. Create keys through the Dashboard API, the Developer Portal or
 the Operator's `TykSession` resource (the `tyk-rate-limits-keys-policies` skill owns keys).
+
+**Categories and version links come from the files.** The Dashboard stores a Tyk OAS API's
+categories beside the API definition, not in the OAS document
+(https://tyk.io/docs/platform-management/api-categories), so `dump` writes them as a
+`categories` list in the file's wrapper next to `oas`, and leaves the key out when the API has
+none. `update` and `sync` set each existing Tyk OAS API's categories to the file's list: a file
+without `categories` (written by hand, or dumped before the categories were added) clears them.
+A base API's link to its child versions is the `versions` list under
+`x-tyk-api-gateway.info.versioning` in the base API's own document
+(https://tyk.io/docs/api-management/api-versioning#base-and-child-apis); updating the base API
+from a file whose list lacks a child unlinks that child. After changing categories or versions
+in the Dashboard, dump again before the next `update` or `sync`.
 
 API Fragments need Sync 2.3.0 and Dashboard 5.16.0 (see
 https://tyk.io/docs/platform-management/api-fragments). APIs keep their

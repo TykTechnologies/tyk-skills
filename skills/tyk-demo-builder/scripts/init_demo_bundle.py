@@ -735,8 +735,7 @@ def check_module_version_support(modules: set[str], args) -> None:
             "known-good fallback": "the builder's known-good fallback; Docker Hub could not be read",
         }.get(source) or ("the newest stable tag on Docker Hub" if source.startswith("latest") else source)
         # version_tuple() drops a pre-release suffix, so a 2.3.0 pre-release reads as 2.3.0
-        # and passes: until 2.3.0 is published on Docker Hub, its pre-release builds are the
-        # only 2.3 images there. Anything from the 2.2 line or older is refused.
+        # and passes, like the stable v2.3.0. Anything from the 2.2 line or older is refused.
         if version_tuple(ai_studio_version) < (2, 3, 0):
             problems.append(
                 f"--modules ai-studio needs Tyk AI Studio 2.3.0 or later; got {ai_studio_version} "
