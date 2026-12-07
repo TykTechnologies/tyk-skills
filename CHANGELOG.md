@@ -6,6 +6,12 @@ repository. The version in `plugin.json` and every other manifest matches the ne
 
 ## [Unreleased]
 
+### Fixed
+
+- `tyk-facts`: `<date from the reference>` in rule 6 is now in backticks. As bare text it is an
+  unclosed tag to MDX parsers, so hosts that parse `SKILL.md` as MDX, such as Mintlify for
+  tyk.io/docs, dropped the skill.
+
 ### Changed
 
 - `tyk-ai-gateway`: refreshed for AI Studio 2.3.0. Telemetry is off by default; the `/v1` and
