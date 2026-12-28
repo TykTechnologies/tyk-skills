@@ -40,12 +40,15 @@ these facts, in chat or in a deliverable.
 4. **Pin, do not trust defaults.** Helm chart defaults can trail the newest Gateway (the 5.16.0
    release notes say the charts install the LTS version). Read the values of the chart version
    being installed, set image tags explicitly and say so.
-5. **Prices: none exist publicly.** Tyk publishes no list prices; plans are quoted by Tyk
-   (https://tyk.io/contact/). Never invent a number. The active packages are Core and
-   Enterprise. Core is priced by the number of APIs managed, with unlimited API calls, never per
-   request (https://tyk.io/pricing/). Give Enterprise no pricing basis. If a page you fetch names
-   any other plan, still name only Core and Enterprise and send questions about plans to Tyk
-   sales (`references/licensing-and-packaging.md`, "Packages and pricing").
+5. **Prices: quote only the published starting prices.** The pricing page
+   (https://tyk.io/pricing/) gives a "From" price for Core and for AI Studio Core, billed
+   annually; the figures are in `references/licensing-and-packaging.md`, "Packages and pricing".
+   Open the page before quoting one, and always say "from" and "billed annually". Enterprise and
+   any final price are quoted by Tyk sales (https://tyk.io/contact/). Never invent, extrapolate
+   or multiply a number. The active packages are Core and Enterprise. Core is priced by the
+   number of production APIs, with unlimited requests, never per request. If a page you fetch
+   names any other plan, still name only Core and Enterprise. If a page says Tyk has no public
+   list prices, use the pricing page instead.
 6. **Cite and date every answer.** End a factual answer with the URL(s) and
    `checked <date from the reference>`. When the reference is older than a few weeks and the decision
    matters (purchase, compliance, architecture), open the cited page and check it still says
@@ -67,7 +70,7 @@ these facts, in chat or in a deliverable.
 | Question | Answer from |
 | --- | --- |
 | "Is Tyk open source?" / "What is free?" | `licensing-and-packaging.md`, "Open source and licensed components" |
-| "Is the Developer Portal extra?" | `licensing-and-packaging.md`, "Packages and pricing"; what Enterprise includes goes to Tyk sales |
+| "Is the Developer Portal extra?" | `licensing-and-packaging.md`, "Packages and pricing" |
 | "What happens if our licence expires?" | `licensing-and-packaging.md`, "Licence expiry": answer by component, never "everything keeps running" |
 | "Is MDCB included?" | `licensing-and-packaging.md`, MDCB bullet; what a quote includes goes to Tyk sales |
 | "Is MCP / API-to-MCP open source?" | `editions-and-features.md`, the Editions-page paragraph and its "Verify before quoting" item 1 |
@@ -77,7 +80,7 @@ these facts, in chat or in a deliverable.
 | "How long is a release supported?" | `versions-and-images.md`, LTS bullet |
 | "How do we get a trial licence?" | `deployment-paths.md`, Trials and accounts |
 | "Can it run air-gapped / on OpenShift / on VMs?" | `deployment-paths.md` |
-| "How is it priced?" / "What is in Enterprise?" | `licensing-and-packaging.md`, "Packages and pricing"; inclusions for Enterprise go to Tyk sales |
+| "What does it cost?" / "How is it priced?" / "What is in Enterprise?" | `licensing-and-packaging.md`, "Packages and pricing"; a final price goes to Tyk sales |
 | "Does it keep working if Redis or the control plane is down?" | `licensing-and-packaging.md`, "Resilience"; a guarantee needs a test |
 | "How fast is it?" | `licensing-and-packaging.md`, "Performance": Tyk's published results; a user's own load test is the evidence (the `tyk-poc-runbook` skill) |
 

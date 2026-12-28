@@ -87,7 +87,8 @@ Notes, each from the cited source:
   https://tyk.io/docs/getting-started/create-account.
 - AI Studio Enterprise: the overview page says to contact `support@tyk.io` to request a licence
   (https://tyk.io/docs/ai-management/ai-studio/overview). Community Edition needs none.
-- Paid licences after the trial: https://tyk.io/contact/ ("no public list prices, by design").
+- Paid licences after the trial: https://tyk.io/contact/. Starting prices are on
+  https://tyk.io/pricing/ (`licensing-and-packaging.md`, "Packages and pricing").
 
 These are the advertised trial terms. They do not say which products, licence scopes (API
 governance, for example, is a separate scope enabled on request) or how many gateway nodes a

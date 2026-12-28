@@ -107,8 +107,8 @@ Collect before planning; ask for what is missing rather than assuming. Defaults 
 - Prefer Tyk OAS API definitions for every API in the PoC.
 - Keep vendor reference numbers (benchmarks, ratings) as context only; the project's own runs
   are the evidence.
-- No invented prices. Tyk publishes no list prices; the TCO frame uses a written quote or leaves
-  the cell empty.
+- No invented prices. Tyk publishes starting prices only, and a starting price is not a quote; the
+  TCO frame uses a written quote or leaves the cell empty.
 - Where Tyk documentation and observed behaviour differ, record both, label each, and raise the
   difference as a finding.
 - Keep the verdict and the evidence kind apart: a verdict (`pass`, `fail`, ...) rests on one

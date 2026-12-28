@@ -1,6 +1,6 @@
 # Licensing and packaging
 
-Last verified: 2026-11-20 against https://tyk.io/pricing/, https://tyk.io/docs/apim (Tyk Editions and Feature Availability), the Operator release notes and Tyk Gateway 5.16.0
+Last verified: 2026-12-28 against https://tyk.io/pricing/ (packages and pricing); 2026-11-20 against https://tyk.io/docs/apim (Tyk Editions and Feature Availability), the Operator release notes and Tyk Gateway 5.16.0
 
 Answer licensing and packaging questions from this file, and cite the public page named with
 each fact. When this file does not answer a question, say so and use
@@ -38,22 +38,42 @@ Edition" as "only in the Enterprise package".
 
 ## Packages and pricing
 
-- The active packages are **Core** and **Enterprise**. Name only these two. If a page you fetch,
-  the pricing page included, names any other plan, still name only Core and Enterprise and send
-  questions about plans to Tyk sales (https://tyk.io/contact/). This rule holds even where
-  `SKILL.md` says to prefer the live page.
-  - **Core:** usage-based, priced by the number of APIs managed, "with unlimited API calls"
-    (https://tyk.io/pricing/). The usage that sets the price is how many APIs Tyk manages, not
-    request or call volume: never describe Core as priced per request, per call or by traffic.
-  - **Enterprise:** "Custom", "Contact Tyk"; "Enterprise adds premium support and custom SLAs".
-    There is no public pricing basis for Enterprise; do not supply one.
-- Tyk publishes no list prices; quotes come from Tyk sales (https://tyk.io/contact/). Do not
-  state package sizes, tiers, discounts or what counts towards a quote.
-- The Developer Portal is included in Core, not sold as a separate add-on, and needs a licence
-  like the other paid components (https://tyk.io/pricing/). What Enterprise includes is a
-  question for Tyk sales.
-- Core includes Tyk's Enhanced success plan; Enterprise adds premium support and custom SLAs; the
-  open source components have community support (https://tyk.io/pricing/).
+- The active packages are **Core** and **Enterprise**. Name only these two. If a page you fetch
+  names any other plan, still name only Core and Enterprise and send questions about plans to Tyk
+  sales (https://tyk.io/contact/). This rule holds even where `SKILL.md` says to prefer the live
+  page.
+- The pricing page (https://tyk.io/pricing/) is the source for prices. If another page, such as
+  https://tyk.io/pricing.md or an `llms.txt` file, says Tyk has no public list prices, use the
+  pricing page.
+
+| | Core | Enterprise |
+| --- | --- | --- |
+| Price | From $2,000 a month, billed annually | "Contact us": quoted by Tyk sales |
+| APIs | From 25 production APIs, add more | Unlimited |
+| Requests and gateways | Unlimited | Unlimited |
+| Data planes | 1 included, add more | 2 included, add more |
+| Tyk Cloud data transfer per month | 100 GB to 1 TB | 10 TB |
+| Dashboard, Developer Portal, Operator, SSO and RBAC | Included | Included |
+| API governance | Add-on | Included |
+| Tyk Streams | Add-on | Add-on |
+| Support | Enhanced, upgrades available | Premier, upgrades available |
+| Onboarding plan | Add-on | Included |
+| Deployment | Tyk Cloud, Hybrid or Self-Managed | Tyk Cloud, Hybrid or Self-Managed |
+
+- **What sets the Core price** is the number of production APIs, plus data planes and add-ons.
+  Never describe Core as priced per request, per call or by traffic.
+- "From $2,000" is a starting price, not a quote: "Your final price depends on APIs, data planes
+  and add-ons." Do not work out a price for more APIs or data planes, a discount or a total; send
+  those to Tyk sales. There is no public price for Enterprise; do not supply one.
+- **Tyk AI Studio** has its own plans (https://tyk.io/pricing/). AI Studio Core: from $2,000 a
+  month, billed annually, for 5 model providers, 50 apps and 1 namespace, with Enhanced support.
+  AI Studio Enterprise: "Contact us", unlimited model providers and apps, 2 namespaces and
+  Signature support. Neither charges per token, request or log. The Community Edition is free.
+- The Developer Portal is included in Core and Enterprise, not sold as a separate add-on, and
+  needs a licence like the other paid components.
+- Tyk Streams needs the Enterprise Edition gateway build and is an add-on on both packages, so
+  running that build does not mean Streams is in the plan.
+- The open source components have community support.
 - For peer-review ratings, link to https://www.gartner.com/reviews/product/tyk rather than
   repeating numbers, which differ from page to page.
 

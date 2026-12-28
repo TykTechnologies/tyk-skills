@@ -1,6 +1,6 @@
 # Acceptance criteria
 
-Last verified: 2026-11-20 against the Tyk documentation for Gateway and Dashboard 5.16 and Sync 2.3, https://tyk.io/pricing/, the tyk-demo-builder proofs, and `tykio/tyk-gateway:v5.16.0` (open source)
+Last verified: 2026-11-20 against the Tyk documentation for Gateway and Dashboard 5.16 and Sync 2.3, the tyk-demo-builder proofs, and `tykio/tyk-gateway:v5.16.0` (open source); 2026-12-28 against https://tyk.io/pricing/ (C5)
 
 Five criteria evaluators commonly set for an API gateway proof of concept. Each has the same
 shape: purpose, the Tyk mechanism (with its source), the `tyk-demo-builder` modules and proof
@@ -293,14 +293,14 @@ sample from the OpenTelemetry backend; the run manifest.
 **Purpose.** Compare the cost of running Tyk with the alternative over three years, using real
 inputs and no invented numbers.
 
-**Mechanism.** Tyk publishes no list prices; quotes come from Tyk sales
-(https://tyk.io/contact/). The active packages are Core and Enterprise. Core is usage-based,
-priced by the number of APIs managed with unlimited API calls, not by request volume
-(https://tyk.io/pricing/); Enterprise is "Custom", "Contact Tyk", with premium support and
-custom SLAs. If a page you fetch names any other plan, still name only Core and Enterprise and
-send questions about plans to Tyk sales (the `tyk-facts` skill,
-`references/licensing-and-packaging.md`, "Packages and pricing"). Build the table from the
-written quote for the plan actually offered.
+**Mechanism.** Tyk publishes a starting price for Core and none for Enterprise
+(https://tyk.io/pricing/); the final price depends on APIs, data planes and add-ons and comes from
+Tyk sales (https://tyk.io/contact/). The active packages are Core and Enterprise. Core is priced by
+the number of production APIs with unlimited requests, not by request volume. If a page you fetch
+names any other plan, still name only Core and Enterprise and send questions about plans to Tyk
+sales (the `tyk-facts` skill, `references/licensing-and-packaging.md`, "Packages and pricing"). A
+starting price can be noted beside the table as context; it never fills a cell. Build the table
+from the written quote for the plan actually offered.
 
 **Inputs.**
 - Infrastructure: from the `tyk-infra-sizing` skill (gateways, Redis, control plane, analytics

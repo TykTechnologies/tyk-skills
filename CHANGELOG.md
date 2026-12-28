@@ -11,6 +11,9 @@ repository. The version in `plugin.json` and every other manifest matches the ne
 - `tyk-facts`: `<date from the reference>` in rule 6 is now in backticks. As bare text it is an
   unclosed tag to MDX parsers, so hosts that parse `SKILL.md` as MDX, such as Mintlify for
   tyk.io/docs, dropped the skill.
+- `tyk-facts`, `tyk-poc-runbook`: Tyk now publishes starting prices, so the skills no longer say
+  that no public prices exist. `tyk-facts` carries the Core, Enterprise and AI Studio plans from
+  https://tyk.io/pricing/; the total cost of ownership frame still needs a written quote.
 
 ### Changed
 

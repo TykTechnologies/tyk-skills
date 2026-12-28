@@ -158,8 +158,8 @@ count, support level>.
 | Alternative: total | | | | | only if no cell above is open |
 
 Leave a cell empty rather than guess: an empty cell is unknown, not zero, and a column with an
-empty cell has no total. Tyk publishes no list prices. If the incumbent keeps running during
-the migration, add its cost for that period to the Tyk side.
+empty cell has no total. A published starting price is not a quote and does not fill a cell. If
+the incumbent keeps running during the migration, add its cost for that period to the Tyk side.
 
 ## 9. Report outline (`docs/poc-report.md`)
 
